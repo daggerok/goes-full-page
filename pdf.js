@@ -19,6 +19,7 @@ export async function decodePng(blob) {
         rgb[o + 2] = rgba[i + 2];
       }
       yield rgb;
+      await new Promise((resolve) => setTimeout(resolve));
     }
   }
   return { width, height, strips: strips() };
