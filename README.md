@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/icon.svg" alt="" width="96" height="96"></p>
 
-# daggerok goes full page (one of the GoFullPage fork...)
+# daggerok goes full page<br>my (and your) completely free<br>yet another GoFullPage fork
 
 **Save a whole web page, top to bottom, as one PNG picture.** A free Chrome extension: click the button, wait a few
 seconds while it scrolls through the page, and a new tab shows the result with a Download button. Everything happens
