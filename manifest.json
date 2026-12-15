@@ -1,31 +1,28 @@
 {
+  "manifest_version": 3,
   "name": "daggerok goes full page",
   "version": "1.0.0",
-  "manifest_version": 2,
   "description": "Saves the whole page as one PNG with a single click. Works offline, collects nothing.",
-  "browser_action": {
+  "minimum_chrome_version": "140",
+  "action": {
+    "default_title": "Capture the whole page",
+    "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
-    },
-    "default_popup": "popup.html"
-  },
-  "commands": {
-    "_execute_browser_action": {
-      "suggested_key": {
-        "default": "Alt+Shift+P"
-      }
     }
   },
-  "permissions": [
-    "activeTab",
-    "storage",
-    "unlimitedStorage"
-  ],
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
+  },
+  "permissions": ["activeTab", "scripting", "storage"],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+G" },
+      "description": "Capture the whole page"
+    }
   }
 }
