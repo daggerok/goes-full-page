@@ -7,7 +7,7 @@ rm -rf "$out"
 mkdir -p "$out/assets"
 cp assets/icon.svg "$out/assets/"
 cp site/style.css "$out/style.css"
-pandoc README.md -f gfm -t html5 -s \
+pandoc README.md -f gfm -t html5 -s --section-divs \
   --metadata title="daggerok goes full page - save a whole web page as one PNG" \
   --metadata lang=en \
   --css style.css \
