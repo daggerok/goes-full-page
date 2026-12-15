@@ -65,6 +65,10 @@ It finds the result tab by polling CDP targets and checks the image size, the fi
 and 1, the real sites, and the toolbar click 10 times in Google Chrome on Linux (under xvfb) on the unzipped release
 zip
 
+Since PR 1 the `tall` fixture is `round(700 / devicePixelRatio)` bands of 100 CSS px, about 70000 device px at every
+scale, so it is split into exactly 2 parts at scale 2, 1.5 and 1 (40000 CSS px gave one part below scale 2, which is
+right for the engine, the 65535 side limit was not reached)
+
 ## Owner's failing URL
 
 Asked in step 1, not answered yet: it is added here once the owner names it

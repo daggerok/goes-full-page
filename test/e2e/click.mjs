@@ -54,9 +54,18 @@ async function oneRun(n, base) {
   });
   const out = { run: n };
   try {
-    const cdp = await ctx.newCDPSession(ctx.pages()[0] || (await ctx.newPage()));
+    // the Extensions domain lives on the browser target, not on a page target
+    const browser = ctx.browser();
+    if (!browser || !browser.newBrowserCDPSession) throw new Error('no browser CDP session from this Playwright context');
+    const cdp = await browser.newBrowserCDPSession();
     out.chrome = (await cdp.send('Browser.getVersion')).product;
-    const { id } = await cdp.send('Extensions.loadUnpacked', { path: EXT });
+    let id;
+    try {
+      ({ id } = await cdp.send('Extensions.loadUnpacked', { path: EXT }));
+    } catch (e) {
+      const { arguments: cmd } = await cdp.send('Browser.getBrowserCommandLine').catch(() => ({ arguments: ['(not available)'] }));
+      throw new Error(e.message + '; command line: ' + cmd.join(' '));
+    }
     const page = await ctx.newPage();
     await page.goto(base + FIXTURE);
     await page.waitForTimeout(800);
