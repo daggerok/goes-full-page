@@ -17,23 +17,25 @@ main {
   max-width: 96rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem) clamp(.75rem, 3vw, 2.5rem) 1rem;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; grid-auto-flow: dense;
 }
-main > :not(section) { grid-column: 1 / -1; margin: 0; text-align: center }
+/* pandoc wraps everything in one level-1 section: it only passes its children to the grid */
+main > section { display: contents }
+main > p[align=center], main > section > :not(section) { grid-column: 1 / -1; margin: 0; text-align: center }
 main > p[align=center] img { width: clamp(4.5rem, 10vw, 6.5rem); height: auto; border-radius: 22%; box-shadow: 0 6px 24px rgba(216, 27, 96, .3) }
 h1 { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.15; max-width: 28ch; margin-inline: auto }
-main > p:not([align]) { max-width: 52rem; margin-inline: auto }
+main > section > p { max-width: 52rem; margin-inline: auto }
 
 /* the download link is the main button */
-main > p > strong > a {
+main > section > p > strong > a {
   display: inline-block; padding: .85em 1.6em; border-radius: 999px; color: #fff; text-decoration: none; font-size: 1.15rem;
   background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); box-shadow: 0 6px 20px rgba(216, 27, 96, .35);
   transition: transform .15s, box-shadow .15s;
 }
-main > p > strong > a:hover, main > p > strong > a:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(216, 27, 96, .45) }
+main > section > p > strong > a:hover, main > section > p > strong > a:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(216, 27, 96, .45) }
 
-section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.4rem 1.2rem; min-width: 0 }
-section h2 { font-size: 1.3rem; margin: 0 0 .6rem }
-section > :last-child { margin-bottom: 0 }
-section p { margin: .5rem 0 }
+section section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.4rem 1.2rem; min-width: 0 }
+section section h2 { font-size: 1.3rem; margin: 0 0 .6rem }
+section section > :last-child { margin-bottom: 0 }
+section section p { margin: .5rem 0 }
 li { margin: .35rem 0 }
 ol, ul { padding-left: 1.4rem }
 
@@ -46,7 +48,7 @@ ol, ul { padding-left: 1.4rem }
 #contents a:hover, #contents a:focus-visible { border-color: var(--accent) }
 #credits-and-license { grid-column: 1 / -1; text-align: center }
 
-code { background: var(--code); padding: .12em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: anywhere }
+code { background: var(--code); padding: .12em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: break-word }
 code.copy { cursor: copy; border-bottom: 1px dashed var(--muted) }
 pre { background: var(--code); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; margin: .6rem 0 }
 pre code { padding: 0; background: none; overflow-wrap: normal }
