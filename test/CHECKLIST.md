@@ -49,6 +49,22 @@ Also run at `--scale=1.5` (long, sticky, wide, lazy, short: pass; tiles overlap 
 
 The download step does not depend on the page, so the sites use the same `flow` check as the fixtures
 
+## Real toolbar click in Google Chrome 159 (macOS)
+
+`test/e2e/click.mjs` loads the release build into a fresh profile of branded Chrome with CDP `Extensions.loadUnpacked`
+and presses the toolbar button with `Extensions.triggerAction` on the tab target (the activeTab path of a real click).
+It finds the result tab by polling CDP targets and checks the image size, the file name and the restored scroll
+
+- 2026-12-14: 33 runs on `long.html`, 30 gave the result tab (2400x36000, right name, scroll back at 300). The 3 misses
+  were all in the first series, which waited for Playwright's `page` event; the 27 runs after it that polled CDP
+  targets all passed (13, 4 and 10 in a row)
+
+## In GitHub Actions
+
+`.github/workflows/test.yml` runs on every pull request and by hand (workflow_dispatch): the fixtures at scale 2, 1.5
+and 1, the real sites, and the toolbar click 10 times in Google Chrome on Linux (under xvfb) on the unzipped release
+zip
+
 ## Owner's failing URL
 
 Asked in step 1, not answered yet: it is added here once the owner names it

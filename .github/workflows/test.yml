@@ -1,0 +1,58 @@
+name: test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e fixtures (scale ${{ matrix.scale }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scale: ['2', '1.5', '1']
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install test tools
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Fixtures, cancel, download flow, release manifest
+        run: node test/e2e/run.mjs --scale=${{ matrix.scale }}
+
+  sites:
+    name: e2e real sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install test tools
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright-core install --with-deps chromium
+      - name: Real sites (plus the short fixture)
+        run: node test/e2e/run.mjs short --sites
+
+  click:
+    name: real click in Google Chrome on the release zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install test tools
+        run: npm install --no-audit --no-fund
+      - name: Build the release zip
+        run: bash scripts/build.sh
+      - name: Unzip the release zip
+        run: |
+          mkdir -p test/.out/zip
+          unzip -q dist/goes-full-page-v*.zip -d test/.out/zip
+      - name: Chrome version
+        run: google-chrome --version
+      - name: Toolbar click, 10 runs
+        run: xvfb-run -a node test/e2e/click.mjs --ext=test/.out/zip/goes-full-page --runs=10
