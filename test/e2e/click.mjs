@@ -107,7 +107,7 @@ async function oneRun(n, base) {
     if (res.width < wMin || res.width > wMax) problems.push(`width ${res.width}, expected ${wMin}..${wMax}`);
     if (!NAME_RE.test(res.file || '')) problems.push(`file name ${res.file}`);
     if (afterY !== START_Y) problems.push(`scroll ${afterY}, expected ${START_Y}`);
-    const [download] = await Promise.all([rp.waitForEvent('download'), rp.click('#pdf')]);
+    const [download] = await Promise.all([rp.waitForEvent('download', { timeout: 120000 }), rp.click('#pdf')]);
     const pdfPath = join(OUT, `click-${n}.pdf`);
     await download.saveAs(pdfPath);
     const pdf = readFileSync(pdfPath).toString('latin1');

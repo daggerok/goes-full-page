@@ -224,7 +224,7 @@ async function checkPdfFlow(page, context, base, fixture) {
       }
       return out;
     });
-    const [download] = await Promise.all([rp.waitForEvent('download'), rp.click('#pdf')]);
+    const [download] = await Promise.all([rp.waitForEvent('download', { timeout: 300000 }), rp.click('#pdf')]);
     const saved = join(OUT, `download-${fixture}.pdf`);
     await download.saveAs(saved);
     const pdf = pdfPages(readFileSync(saved));

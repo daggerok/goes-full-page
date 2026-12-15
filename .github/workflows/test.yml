@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: node --test test/unit/
+      - run: node --test test/unit/*.test.mjs
 
   e2e:
     name: e2e fixtures (scale ${{ matrix.scale }})
