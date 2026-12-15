@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+  --bg: #fff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0; --accent: #0969da;
+  --code: #f1f3f5; --card: #f8f9fb; --brand-a: #ff6a4d; --brand-b: #d81b60;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #30363d; --accent: #4493f8; --code: #1c2330; --card: #141a23; }
+}
+* { box-sizing: border-box }
+html { -webkit-text-size-adjust: 100%; font-size: clamp(17px, 0.5vw + 14.5px, 20px) }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif }
+a { color: var(--accent) }
+
+/* the top block is one column; the cards below are balanced CSS columns (no holes) */
+main {
+  --gap: clamp(.75rem, 2vw, 1.5rem);
+  max-width: 96rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem) clamp(.75rem, 3vw, 2.5rem) 1rem;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start;
+}
+/* pandoc wraps everything in one level-1 section: it only passes its children to the grid */
+main > section { display: contents }
+main > p[align=center], main > section > :not(section) { grid-column: 1 / -1; margin: 0 auto; text-align: center }
+main > p[align=center] img { width: clamp(4.5rem, 10vw, 6.5rem); height: auto; border-radius: 22%; box-shadow: 0 6px 24px rgba(216, 27, 96, .3) }
+h1 { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.15; max-width: 28ch; margin-inline: auto }
+main > section > p { max-width: 52rem; margin-inline: auto }
+/* the download paragraph: the button, the note under it */
+main > section > p:has(> strong > a) > strong { display: block; margin-bottom: .8rem }
+
+/* the download link is the main button */
+main > section > p > strong > a {
+  display: inline-block; padding: .85em 1.6em; border-radius: 999px; color: #fff; text-decoration: none; font-size: 1.15rem;
+  background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); box-shadow: 0 6px 20px rgba(216, 27, 96, .35);
+  transition: transform .15s, box-shadow .15s;
+}
+main > section > p > strong > a:hover, main > section > p > strong > a:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(216, 27, 96, .45) }
+
+section section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1.1rem 1.4rem 1.2rem; min-width: 0 }
+section section h2 { font-size: 1.3rem; margin: 0 0 .6rem }
+section section > :last-child { margin-bottom: 0 }
+section section p { margin: .5rem 0 }
+li { margin: .35rem 0 }
+ol, ul { padding-left: 1.4rem }
+
+/* contents: a row of chips, the heading is only for screen readers */
+#contents { grid-column: 1 / -1; background: none; border: 0; padding: 0 }
+#contents h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+#contents ul { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; padding: 0; margin: 0 }
+#contents li { margin: 0 }
+#contents a { display: block; padding: .3rem .9rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); text-decoration: none; font-size: .95rem }
+#contents a:hover, #contents a:focus-visible { border-color: var(--accent) }
+#license { grid-column: 1 / -1; text-align: center }
+
+code { background: var(--code); padding: .12em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: break-word }
+code.copy { cursor: copy; border-bottom: 1px dashed var(--muted) }
+pre { background: var(--code); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; margin: .6rem 0 }
+pre code { padding: 0; background: none; overflow-wrap: normal }
+img { max-width: 100% }
+footer { max-width: 96rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; color: var(--muted); font-size: .9rem; text-align: center }
+
+/* the cards fill the columns top to bottom, each column about as tall as the others */
+main > section > .cards { grid-column: 1 / -1; margin: 0; text-align: left; column-count: 1; column-gap: var(--gap) }
+.cards > section { break-inside: avoid; margin: 0 0 var(--gap) }
+@media (min-width: 52rem) { main > section > .cards { column-count: 2 } }
+@media (min-width: 88rem) { main > section > .cards { column-count: 3 } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

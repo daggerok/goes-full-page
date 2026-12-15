@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$pagetitle$</title>
+<meta name="description" content="Free Chrome extension that saves a whole web page, top to bottom, as one PNG. Everything stays in your browser.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+$body$
+</main>
+<footer><a href="https://github.com/daggerok/goes-full-page">Source on GitHub</a> · MIT</footer>
+<script>
+// click on chrome://extensions copies it: Chrome does not open chrome:// links from a web page
+document.querySelectorAll('code').forEach(function (c) {
+  if (c.textContent.indexOf('chrome://') !== 0 || !navigator.clipboard) return;
+  var text = c.textContent;
+  c.classList.add('copy');
+  c.title = 'Click to copy';
+  c.addEventListener('click', function () {
+    navigator.clipboard.writeText(text).then(function () {
+      c.textContent = 'copied';
+      setTimeout(function () { c.textContent = text; }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>
