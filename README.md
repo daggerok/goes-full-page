@@ -1,14 +1,12 @@
 <p align="center"><img src="assets/icon.svg" alt="" width="96" height="96"></p>
 
-# daggerok goes full page (one of the GoFullPage fork...)
+# daggerok goes full page<br>my (and your) completely free<br>yet another GoFullPage clone
 
 **Save a whole web page, top to bottom, as one PNG picture.** A free Chrome extension: click the button, wait a few
 seconds while it scrolls through the page, and a new tab shows the result with a Download button. Everything happens
-inside your browser: no account, no server, no tracking.
+inside your browser: no account, no server, no tracking, no ads, no BS.
 
 **[Download goes-full-page zip file](https://github.com/daggerok/goes-full-page/releases/latest/download/goes-full-page.zip)**
-(always the latest release; all versions and their notes are on the
-[releases page](https://github.com/daggerok/goes-full-page/releases))
 
 ## Contents
 
