@@ -7,8 +7,6 @@ seconds while it scrolls through the page, and a new tab shows the result with a
 inside your browser: no account, no server, no tracking.
 
 **[Download goes-full-page zip file](https://github.com/daggerok/goes-full-page/releases/latest/download/goes-full-page.zip)**
-(always the latest release; all versions and their notes are on the
-[releases page](https://github.com/daggerok/goes-full-page/releases))
 
 ## Contents
 
