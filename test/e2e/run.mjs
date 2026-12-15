@@ -183,8 +183,10 @@ async function checkPartsFlow(page, context, base) {
       header: document.querySelectorAll('#actions a').length,
     }));
     await rp.screenshot({ path: join(OUT, 'result-parts.png') });
-    const ok = info.figures === 2 && info.header === 0 && info.names.length === 2 &&
-      info.names.every((n, i) => new RegExp(`_part-${i + 1}-of-2\\.png$`).test(n));
+    // the number of parts depends on the window, the scale and the canvas limits of the running browser
+    const n = info.names.length;
+    const ok = n >= 2 && info.figures === n && info.header === 0 &&
+      info.names.every((name, i) => new RegExp(`_part-${i + 1}-of-${n}\\.png$`).test(name));
     return { name, ok, problem: ok ? null : JSON.stringify(info), files: info.names };
   } catch (e) {
     return { name, ok: false, problem: String(e && e.message || e) };
