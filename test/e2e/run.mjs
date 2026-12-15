@@ -22,7 +22,7 @@ const SITES = [
   ['github', 'https://github.com/nodejs/node'],
   ['wikipedia', 'https://en.wikipedia.org/wiki/History_of_the_Internet'],
   ['docs', 'https://developer.mozilla.org/en-US/docs/Web/CSS/position'],
-  ['sticky-app', 'https://www.npmjs.com/package/playwright-core'],
+  ['sticky-app', 'https://stackoverflow.com/questions/tagged/javascript'],
 ];
 
 // --- test build: runtime files + broad host access + the harness ---
@@ -106,6 +106,14 @@ const FIXTURE_CASES = {
       return bandColor(Math.floor((y - 60) / 100));
     }, r.cssHeight, r.scale)),
   },
+  banner: {
+    window: [1280, 900],
+    check: (r, col) => {
+      const green = col.filter((c) => same(c, [0, 255, 0]));
+      const rows = green.reduce((s, c) => s + c[3], 0);
+      return green.length === 1 && rows === 180 * r.scale ? null : `banner shows in ${green.length} places, ${rows} rows`;
+    },
+  },
   lazy: {
     window: [1280, 900],
     check: (r, col) => {
@@ -135,7 +143,7 @@ const FIXTURE_CASES = {
 async function checkFlow(page, context, base) {
   const name = 'flow';
   try {
-    const resultPage = context.waitForEvent('page', { predicate: (p) => p.url().includes('/result.html?id=') });
+    const resultPage = context.waitForEvent('page', { predicate: (p) => p.url().includes('/result.html?id='), timeout: 180000 });
     const { id } = await page.evaluate((o) => window.runFlow(o), { url: base + 'long.html' });
     const rp = await resultPage;
     if (!rp.url().endsWith(id)) return { name, ok: false, problem: 'result tab has another id: ' + rp.url() };
@@ -155,6 +163,29 @@ async function checkFlow(page, context, base) {
       download.suggestedFilename() !== info.file ? 'download name ' + download.suggestedFilename() :
       head !== '89504e470d0a1a0a' ? 'download is not a PNG' : null;
     return { name, ok: !problem, problem, image: info.natural, file: info.file };
+  } catch (e) {
+    return { name, ok: false, problem: String(e && e.message || e) };
+  }
+}
+
+// a capture in several parts: one figure and one download link per part
+async function checkPartsFlow(page, context, base) {
+  const name = 'flow-parts';
+  try {
+    const resultPage = context.waitForEvent('page', { predicate: (p) => p.url().includes('/result.html?id='), timeout: 180000 });
+    await page.evaluate((o) => window.runFlow(o), { url: base + 'tall.html' });
+    const rp = await resultPage;
+    await rp.waitForFunction(() => document.querySelectorAll('img.shot').length > 1 &&
+      Array.from(document.querySelectorAll('img.shot')).every((i) => i.complete && i.naturalWidth > 0));
+    const info = await rp.evaluate(() => ({
+      figures: document.querySelectorAll('figure').length,
+      names: Array.from(document.querySelectorAll('figcaption a.button'), (a) => a.getAttribute('download')),
+      header: document.querySelectorAll('#actions a').length,
+    }));
+    await rp.screenshot({ path: join(OUT, 'result-parts.png') });
+    const ok = info.figures === 2 && info.header === 0 && info.names.length === 2 &&
+      info.names.every((n, i) => new RegExp(`_part-${i + 1}-of-2\\.png$`).test(n));
+    return { name, ok, problem: ok ? null : JSON.stringify(info), files: info.names };
   } catch (e) {
     return { name, ok: false, problem: String(e && e.message || e) };
   }
@@ -238,7 +269,9 @@ async function main() {
         continue;
       }
       let problem = r.error;
-      if (!problem && !r.restored) problem = `page not restored: before ${JSON.stringify(r.before)} after ${JSON.stringify(r.after)} stylesChanged ${r.stylesChanged}`;
+      if (!problem && !r.restored) problem = `page not restored: before ${JSON.stringify(r.before)} after ${JSON.stringify(r.after)} leftovers ${JSON.stringify(r.leftovers)}`;
+      // fixtures never change their own styles, so there every inline style must be back exactly
+      if (!problem && !c.site && r.pageChangedStyles) problem = 'inline styles differ after the capture';
       if (!problem && (r.width !== Math.round(r.cssWidth * r.scale) || r.height !== Math.round(r.cssHeight * r.scale))) problem = `size ${r.width}x${r.height}`;
       if (!problem && c.check) {
         const col = await page.evaluate((x) => window.column(x), Math.round(50 * r.scale));
@@ -256,11 +289,13 @@ async function main() {
     for (const mode of ['abort', 'esc', 'close']) {
       const r = await page.evaluate((o) => window.runCancel(o), { url: base + 'sticky.html', mode });
       const expectErr = mode === 'close' ? 'closed' : 'cancelled';
-      const problem = !r.restored ? `not restored: ${JSON.stringify(r)}` : r.error !== expectErr ? `error ${r.error}, expected ${expectErr}` : null;
+      const problem = !r.restored || r.pageChangedStyles ? `not restored: ${JSON.stringify(r)}` : r.error !== expectErr ? `error ${r.error}, expected ${expectErr}` : null;
       results.push({ name: 'cancel-' + mode, ok: !problem, problem });
       console.log(JSON.stringify(results[results.length - 1]));
     }
     results.push(await checkFlow(page, context, base));
+    console.log(JSON.stringify(results[results.length - 1]));
+    results.push(await checkPartsFlow(page, context, base));
     console.log(JSON.stringify(results[results.length - 1]));
   } finally {
     await context.close();

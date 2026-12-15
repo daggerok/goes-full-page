@@ -24,10 +24,28 @@ function waitComplete(tabId) {
 
 function snapshot(y) {
   if (y !== null) window.scrollTo({ left: 0, top: y, behavior: 'instant' });
+  // declarations the capture sets; any of them left behind is a restore bug
+  const ours = /(scroll-behavior: auto|scrollbar-width: none|position: static|visibility: hidden|opacity: 0|transition: none|animation: none|overflow: visible|height: auto) !important/g;
+  const marks = [];
+  for (const e of document.querySelectorAll('*')) {
+    const st = e.getAttribute('style') || '';
+    for (const m of st.match(ours) || []) marks.push(e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + ' ' + m);
+  }
   return {
     x: window.scrollX,
     y: window.scrollY,
     styles: Array.from(document.querySelectorAll('*'), (e) => e.getAttribute('style') || '').join('|'),
+    marks,
+  };
+}
+
+// restored = same scroll position and no capture declaration that was not there before
+function compare(before, after) {
+  const left = after.marks.filter((m) => !before.marks.includes(m));
+  return {
+    restored: before.x === after.x && before.y === after.y && left.length === 0,
+    leftovers: left.slice(0, 5),
+    pageChangedStyles: before.styles !== after.styles,
   };
 }
 
@@ -63,10 +81,9 @@ window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settle
   return {
     error,
     ms,
-    restored: before.x === after.x && before.y === after.y && before.styles === after.styles,
+    ...compare(before, after),
     before: { x: before.x, y: before.y },
     after: { x: after.x, y: after.y },
-    stylesChanged: before.styles !== after.styles,
     width: result && result.width,
     height: result && result.height,
     scale: result && result.scale,
@@ -181,5 +198,5 @@ window.runCancel = async ({ url, mode, width = 1280, height = 900, startY = 300 
   await new Promise((r) => setTimeout(r, 800));
   const after = await inTab(tabId, snapshot, [null]);
   await chrome.windows.remove(win.id);
-  return { error, restored: before.x === after.x && before.y === after.y && before.styles === after.styles, before: { x: before.x, y: before.y }, after: { x: after.x, y: after.y }, stylesChanged: before.styles !== after.styles };
+  return { error, ...compare(before, after), before: { x: before.x, y: before.y }, after: { x: after.x, y: after.y } };
 };

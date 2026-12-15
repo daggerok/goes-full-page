@@ -112,7 +112,12 @@
       const r = el.getBoundingClientRect();
       if (r.width >= vw * BACKDROP_SHARE && r.height >= vh * BACKDROP_SHARE) return;
       state.hidden.add(el);
+      // transitions outrank !important and children may set their own visibility,
+      // so transitions and animations stop and opacity hides the whole subtree
+      setStyle(el, 'transition', 'none');
+      setStyle(el, 'animation', 'none');
       setStyle(el, 'visibility', 'hidden');
+      setStyle(el, 'opacity', '0');
       hidden++;
     });
     return hidden;
