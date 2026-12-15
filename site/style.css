@@ -22,6 +22,7 @@ main > section { display: contents }
 main > p[align=center], main > section > :not(section) { grid-column: 1 / -1; margin: 0 auto; text-align: center }
 main > p[align=center] img { width: clamp(4.5rem, 10vw, 6.5rem); height: auto; border-radius: 22%; box-shadow: 0 6px 24px rgba(216, 27, 96, .3) }
 h1 { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.15; max-width: 28ch; margin-inline: auto }
+.tagline { font-size: clamp(1.15rem, 2.8vw, 1.6rem); font-weight: 600; margin-block: .75rem 1.25rem }
 main > section > p { max-width: 52rem; margin-inline: auto }
 /* the download paragraph: the button, the note under it */
 main > section > p:has(> strong > a) > strong { display: block; margin-bottom: .8rem }
