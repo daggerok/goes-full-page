@@ -10,6 +10,7 @@ pandoc README.md -f gfm -t html5 -s --section-divs \
   --metadata title="daggerok goes full page - save a whole web page as one PNG" \
   --metadata lang=en \
   --css style.css \
+  --variable cssver="$(git rev-parse --short HEAD)" \
   --template site/template.html \
   -o "$out/index.html"
 perl -0pi -e 's/(<section id="install-in-2-minutes")/<div class="cards">\n$1/; s/\n<\/main>/\n<\/div>\n<\/main>/' "$out/index.html"
