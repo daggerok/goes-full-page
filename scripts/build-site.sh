@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=dist/site
+rm -rf "$out"
+mkdir -p "$out/assets"
+cp assets/icon.svg "$out/assets/"
+cp site/style.css "$out/style.css"
+pandoc README.md -f gfm -t html5 -s --section-divs \
+  --metadata title="daggerok goes full page - save a whole web page as one PNG" \
+  --metadata lang=en \
+  --css style.css \
+  --template site/template.html \
+  -o "$out/index.html"
+perl -0pi -e 's/(<section id="install-in-2-minutes")/<div class="cards">\n$1/; s/\n<\/main>/\n<\/div>\n<\/main>/' "$out/index.html"
+grep -q '<div class="cards">' "$out/index.html"
+grep -q '^</div>$' "$out/index.html"
+touch "$out/.nojekyll"
+test -s "$out/index.html"
+grep -q 'releases/latest/download/goes-full-page.zip' "$out/index.html"
+echo "site built: $out/index.html"
