@@ -18,7 +18,7 @@ inside your browser: no account, no server, no tracking.
 - [Good to know](#good-to-know)
 - [Permissions and privacy](#permissions-and-privacy)
 - [For developers](#for-developers)
-- [Credits and license](#credits-and-license)
+- [License](#license)
 
 ## Install in 2 minutes
 
@@ -90,7 +90,6 @@ Writes `dist/goes-full-page/` (the folder to load) and `dist/goes-full-page-v<ve
 sha256. It needs only bash, zip and the usual command-line tools, no Node. The extension itself has no
 dependencies and no build step; `package.json` holds only the test tools (`npm test`, `npm run test:e2e`)
 
-## Credits and license
+## License
 
-Based on [full-page-screen-capture-chrome-extension](https://github.com/mrcoles/full-page-screen-capture-chrome-extension)
-by Peter Coles. MIT license, see [LICENSE](LICENSE)
+Copyright (c) 2026 daggerok. MIT license, see [LICENSE](LICENSE)
