@@ -11,11 +11,11 @@ html { -webkit-text-size-adjust: 100%; font-size: clamp(17px, 0.5vw + 14.5px, 20
 body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif }
 a { color: var(--accent) }
 
-/* the page is a grid: the top block spans every column, the sections are cards that fill the width */
+/* the top block is one column; the cards below are balanced CSS columns (no holes) */
 main {
   --gap: clamp(.75rem, 2vw, 1.5rem);
   max-width: 96rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem) clamp(.75rem, 3vw, 2.5rem) 1rem;
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start; grid-auto-flow: dense;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start;
 }
 /* pandoc wraps everything in one level-1 section: it only passes its children to the grid */
 main > section { display: contents }
@@ -57,13 +57,9 @@ pre code { padding: 0; background: none; overflow-wrap: normal }
 img { max-width: 100% }
 footer { max-width: 96rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; color: var(--muted); font-size: .9rem; text-align: center }
 
-@media (min-width: 52rem) {
-  main { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-}
-@media (min-width: 88rem) {
-  main { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  #install-in-2-minutes { grid-column: span 2 }
-  #install-in-2-minutes ol { columns: 2; column-gap: 2rem }
-  #install-in-2-minutes li { break-inside: avoid }
-}
+/* the cards fill the columns top to bottom, each column about as tall as the others */
+main > section > .cards { grid-column: 1 / -1; margin: 0; text-align: left; column-count: 1; column-gap: var(--gap) }
+.cards > section { break-inside: avoid; margin: 0 0 var(--gap) }
+@media (min-width: 52rem) { main > section > .cards { column-count: 2 } }
+@media (min-width: 88rem) { main > section > .cards { column-count: 3 } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
