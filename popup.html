@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>daggerok goes full page</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1>Going full page</h1>
+    <section id="working">
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="track">
+        <div class="fill" id="fill"></div>
+      </div>
+      <p id="status" aria-live="polite">Getting the page ready</p>
+      <p id="split" class="note" hidden></p>
+      <button type="button" id="cancel">Stop (Esc)</button>
+    </section>
+    <p id="problem" class="problem" role="alert" hidden></p>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
