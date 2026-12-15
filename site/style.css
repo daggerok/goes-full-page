@@ -48,7 +48,7 @@ ol, ul { padding-left: 1.4rem }
 #contents a:hover, #contents a:focus-visible { border-color: var(--accent) }
 #credits-and-license { grid-column: 1 / -1; text-align: center }
 
-code { background: var(--code); padding: .12em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: anywhere }
+code { background: var(--code); padding: .12em .35em; border-radius: 5px; font-size: .9em; overflow-wrap: break-word }
 code.copy { cursor: copy; border-bottom: 1px dashed var(--muted) }
 pre { background: var(--code); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; margin: .6rem 0 }
 pre code { padding: 0; background: none; overflow-wrap: normal }
