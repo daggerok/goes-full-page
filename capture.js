@@ -1,4 +1,3 @@
-// Capture engine: drives content.js tile by tile, grabs each visible tile and stitches them
 import { MAX_CANVAS_AREA, MAX_CANVAS_SIDE, overlapFor, partsUnder, planAxis, planParts } from './stitch.js';
 
 const PORT_NAME = 'goes-full-page';
@@ -18,7 +17,6 @@ export class CaptureError extends Error {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Request and answer over a port to content.js
 function connect(tabId, onEvent) {
   const port = chrome.tabs.connect(tabId, { name: PORT_NAME });
   const pending = new Map();
@@ -63,7 +61,6 @@ function dataUrlToBlob(url) {
   return new Blob([bytes], { type: mime });
 }
 
-// captureVisibleTab with the per-second quota respected and retries on a quota error
 function grabber(windowId) {
   let last = -Infinity;
   return async function grab() {
@@ -83,7 +80,6 @@ function grabber(windowId) {
   };
 }
 
-// True when a canvas of this size can be drawn into and read back
 export function canvasWorks(width, height) {
   try {
     const canvas = new OffscreenCanvas(width, height);
@@ -100,7 +96,6 @@ export function canvasWorks(width, height) {
   }
 }
 
-// Plans parts with the measured limits, then halves the area until the biggest part works here
 function fitParts(width, height) {
   let area = MAX_CANVAS_AREA;
   let side = MAX_CANVAS_SIDE;
@@ -114,11 +109,6 @@ function fitParts(width, height) {
   throw new CaptureError('canvas', 'no canvas size works on this browser');
 }
 
-/**
- * Captures the whole page of `tab`.
- * onProgress(done, total) after each tile, onSplit(count) when the result needs several parts.
- * Resolves to { width, height, scale, cssWidth, cssHeight, title, parts: [{blob, left, top, width, height}] }
- */
 export async function capturePage(tab, { onProgress = () => {}, onSplit = () => {}, signal } = {}) {
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
@@ -157,7 +147,6 @@ export async function capturePage(tab, { onProgress = () => {}, onSplit = () => 
     const draw = (bitmap, pos) => {
       const dx = Math.round(pos.x * scale);
       const dy = Math.round(pos.y * scale);
-      // rows above this tile are complete: encode and free them
       for (const [index, canvas] of live) {
         const p = parts[index];
         if (p.top + p.height <= dy) finish(index, canvas);
@@ -212,7 +201,6 @@ export async function capturePage(tab, { onProgress = () => {}, onSplit = () => 
     try {
       await link.call('finish', {}, 2000);
     } catch (e) {
-      // the page restores itself when the port closes
     }
     link.close();
   }

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/goes-full-page/ and dist/goes-full-page-v<version>.zip from the runtime files.
-# Works with macOS bash 3.2 and on Linux runners; needs only sed, grep, cp, zip and a sha256 tool
+# keep it working on bash 3.2 (macOS)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

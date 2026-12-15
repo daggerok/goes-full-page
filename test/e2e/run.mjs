@@ -1,6 +1,3 @@
-// End-to-end check of the capture engine on the fixtures (and optional real sites) in Chromium.
-// Usage: node test/e2e/run.mjs [fixture names...] [--sites] [--headed] [--scale=2]
-// Needs the dev dependency playwright-core and its Chromium (npx playwright-core install chromium)
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
@@ -25,7 +22,6 @@ const SITES = [
   ['sticky-app', 'https://stackoverflow.com/questions/tagged/javascript'],
 ];
 
-// --- test build: runtime files + broad host access + the harness ---
 function buildTestExtension() {
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(EXT, { recursive: true });
@@ -55,11 +51,9 @@ function serveFixtures() {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-// --- expectations ---
 const bandColor = (i) => [(i * 53 + 17) % 256, (i * 97 + 41) % 256, (i * 29 + 90) % 256];
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
-// expected run-length column from a function of the CSS row
 function expectedRuns(rowColor, cssHeight, scale) {
   const runs = [];
   const rows = Math.round(cssHeight * scale);
@@ -100,7 +94,6 @@ const FIXTURE_CASES = {
     window: [1280, 900],
     check: (r, col) => compareRuns(col, expectedRuns((y) => {
       if (y < 60) return [255, 0, 0];
-      // with a fractional scale the next tile overlaps the first by 2 CSS px (stitch.js overlapFor)
       const overlap = Math.abs(r.scale - Math.round(r.scale)) > 0.001 ? 2 : 0;
       if (y >= r.viewHeight - 40 && y < r.viewHeight - overlap) return [0, 0, 255];
       return bandColor(Math.floor((y - 60) / 100));
@@ -139,7 +132,6 @@ const FIXTURE_CASES = {
   },
 };
 
-// popup flow: capture -> IndexedDB -> result tab -> download link saves the PNG
 async function checkFlow(page, context, base) {
   const name = 'flow';
   try {
@@ -168,7 +160,6 @@ async function checkFlow(page, context, base) {
   }
 }
 
-// a capture in several parts: one figure and one download link per part
 async function checkPartsFlow(page, context, base) {
   const name = 'flow-parts';
   try {
@@ -183,7 +174,6 @@ async function checkPartsFlow(page, context, base) {
       header: document.querySelectorAll('#actions a').length,
     }));
     await rp.screenshot({ path: join(OUT, 'result-parts.png') });
-    // the number of parts depends on the window, the scale and the canvas limits of the running browser
     const n = info.names.length;
     const ok = n >= 2 && info.figures === n && info.header === 0 &&
       info.names.every((name, i) => new RegExp(`_part-${i + 1}-of-${n}\\.png$`).test(name));
@@ -193,7 +183,6 @@ async function checkPartsFlow(page, context, base) {
   }
 }
 
-// the release manifest (no test permissions): no errors or warnings, pages load without console errors
 async function checkProdBuild() {
   const name = 'prod-build';
   const dir = join(OUT, 'prod');
@@ -229,7 +218,7 @@ async function checkProdBuild() {
     if (info.manifestErrors.length) problems.push('manifest errors ' + JSON.stringify(info.manifestErrors));
     if (info.runtimeErrors.length) problems.push('runtime errors ' + JSON.stringify(info.runtimeErrors));
     if (info.installWarnings.length) problems.push('install warnings ' + JSON.stringify(info.installWarnings));
-    // popup.html opened as a tab captures itself, which Chrome refuses: that error is expected
+    // expected: Chrome refuses a popup page that captures itself
     const unexpected = consoleErrors.filter((m) => !m.startsWith('popup.html: CaptureError'));
     if (unexpected.length) problems.push('console ' + JSON.stringify(unexpected));
     return { name, ok: !problems.length, problem: problems.join('; ') || null, version: info.version, console: consoleErrors.length };
@@ -272,7 +261,6 @@ async function main() {
       }
       let problem = r.error;
       if (!problem && !r.restored) problem = `page not restored: before ${JSON.stringify(r.before)} after ${JSON.stringify(r.after)} leftovers ${JSON.stringify(r.leftovers)}`;
-      // fixtures never change their own styles, so there every inline style must be back exactly
       if (!problem && !c.site && r.pageChangedStyles) problem = 'inline styles differ after the capture';
       if (!problem && (r.width !== Math.round(r.cssWidth * r.scale) || r.height !== Math.round(r.cssHeight * r.scale))) problem = `size ${r.width}x${r.height}`;
       if (!problem && c.check) {

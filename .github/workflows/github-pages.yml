@@ -1,6 +1,5 @@
 name: GitHub Pages
 
-# the README as a site; runs after a merge to main only builds and deploys (the build is checked on pull requests by test.yml)
 on:
   push:
     branches: [main]

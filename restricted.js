@@ -1,8 +1,6 @@
-// Pages Chrome does not let extensions script or capture
 
 const STORE_HOSTS = ['chromewebstore.google.com'];
 
-// null when the page can be captured, else a reason code shown by the popup
 export function restrictionOf(url) {
   let u;
   try {

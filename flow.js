@@ -1,11 +1,10 @@
-// One capture from start to the result tab: used by the popup
 import { capturePage } from './capture.js';
 import { saveCapture } from './store.js';
 
 export async function openResult(tab, id) {
   const url = chrome.runtime.getURL('result.html?id=' + encodeURIComponent(id));
   if (tab.incognito) {
-    // extension pages cannot open in an incognito window
+    // incognito windows cannot open extension pages
     return chrome.windows.create({ url, focused: true });
   }
   return chrome.tabs.create({ url, windowId: tab.windowId, index: tab.index + 1, openerTabId: tab.id });

@@ -1,4 +1,3 @@
-// File names for saved captures: <host>_<YYYY-MM-DD_HH-mm-ss>.png, parts get _part-N-of-M
 
 const pad = (n) => String(n).padStart(2, '0');
 

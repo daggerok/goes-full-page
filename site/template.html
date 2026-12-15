@@ -15,7 +15,7 @@ $body$
 <footer><a href="https://github.com/daggerok/goes-full-page" target="_blank" rel="noopener noreferrer">daggerok &copy; <span id="footer-year">2026</span></a></footer>
 <script>
 document.getElementById('footer-year').textContent = new Date().getFullYear();
-// click on chrome://extensions copies it: Chrome does not open chrome:// links from a web page
+// chrome:// links cannot be opened from a web page, so a click copies the text
 document.querySelectorAll('code').forEach(function (c) {
   if (c.textContent.indexOf('chrome://') !== 0 || !navigator.clipboard) return;
   var text = c.textContent;

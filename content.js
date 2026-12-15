@@ -1,5 +1,3 @@
-// Injected into the page for one capture. Prepares the page, scrolls it when asked and puts
-// everything back when the capture ends, is cancelled with Esc or the popup goes away.
 (() => {
   const PORT_NAME = 'goes-full-page';
   const SETTLE_MS = 150;
@@ -10,18 +8,16 @@
   const FRAME_TIMEOUT_MS = 100;
   const BACKDROP_SHARE = 0.9;
 
-  // A second injection into the same page replaces the first one
   try {
     if (typeof window.__goesFullPageCleanup === 'function') window.__goesFullPageCleanup();
   } catch (e) {
-    // the old copy belonged to a reloaded extension, nothing to clean
   }
 
   let state = null;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  // requestAnimationFrame stops in hidden tabs, so each frame also has a timeout
+  // requestAnimationFrame never fires in hidden tabs, so a timer backs it up
   const frame = () => new Promise((resolve) => {
     const timer = setTimeout(resolve, FRAME_TIMEOUT_MS);
     requestAnimationFrame(() => {
@@ -74,11 +70,10 @@
     try {
       port.postMessage({ event: 'cancelled' });
     } catch (e) {
-      // popup already gone
     }
   }
 
-  // The root element must be the one that scrolls; some pages scroll <body> instead
+  // some pages scroll <body>, not the root element
   function makeRootScroll() {
     const html = document.documentElement;
     const body = document.body;
@@ -93,14 +88,12 @@
     setStyle(body, 'height', 'auto');
   }
 
-  // Sticky elements show once at their place in the page instead of in every tile
   function unstick() {
     eachElement((el) => {
       if (getComputedStyle(el).position === 'sticky') setStyle(el, 'position', 'static');
     });
   }
 
-  // Fixed elements stay in the first tile only. Full-window backdrops stay everywhere
   function hideFixed() {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
@@ -112,8 +105,7 @@
       const r = el.getBoundingClientRect();
       if (r.width >= vw * BACKDROP_SHARE && r.height >= vh * BACKDROP_SHARE) return;
       state.hidden.add(el);
-      // transitions outrank !important and children may set their own visibility,
-      // so transitions and animations stop and opacity hides the whole subtree
+      // transitions beat !important, so freeze them and hide the whole subtree by opacity
       setStyle(el, 'transition', 'none');
       setStyle(el, 'animation', 'none');
       setStyle(el, 'visibility', 'hidden');
@@ -133,7 +125,6 @@
     await Promise.race([loaded, sleep(ms)]);
   }
 
-  // Scroll once through the page so lazy images and late content load before the capture
   async function preScroll() {
     const started = performance.now();
     const vh = window.innerHeight;
@@ -156,7 +147,7 @@
     const viewHeight = window.innerHeight;
     let fullWidth = Math.max(viewWidth, se.scrollWidth);
     const fullHeight = Math.max(viewHeight, se.scrollHeight);
-    // zoom can leave a one pixel difference
+    // zoom can leave a 1px difference
     if (fullWidth <= viewWidth + 1) fullWidth = viewWidth;
     return {
       fullWidth,

@@ -1,8 +1,4 @@
-// Real toolbar click in branded Google Chrome on the release build (no test permissions, no harness).
-// Usage: node test/e2e/click.mjs [--ext=dist/goes-full-page] [--runs=1] [--fixture=long.html]
-// Branded Chrome 137+ ignores --load-extension, so the build is loaded with CDP Extensions.loadUnpacked
-// (needs --enable-unsafe-extension-debugging) and clicked with Extensions.triggerAction on the tab target,
-// which grants activeTab like a person's click. Needs a display: on Linux run it under xvfb-run
+// branded Chrome 137+ drops --load-extension, so the build is loaded over CDP
 import { readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -54,7 +50,6 @@ async function oneRun(n, base) {
   });
   const out = { run: n };
   try {
-    // the Extensions domain lives on the browser target, not on a page target
     const browser = ctx.browser();
     if (!browser || !browser.newBrowserCDPSession) throw new Error('no browser CDP session from this Playwright context');
     const cdp = await browser.newBrowserCDPSession();
@@ -80,7 +75,6 @@ async function oneRun(n, base) {
     const tab = targetInfos.find((t) => t.url.startsWith(base));
     if (!tab) throw new Error('no tab target for the fixture page');
     await cdp.send('Extensions.triggerAction', { id, targetId: tab.targetId });
-    // the result tab is found by polling CDP targets, not by Playwright's page event
     const deadline = Date.now() + 120000;
     let resultUrl = null;
     while (!resultUrl && Date.now() < deadline) {

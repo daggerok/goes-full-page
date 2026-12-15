@@ -1,4 +1,3 @@
-// Finds the largest OffscreenCanvas side and area this browser can draw into and read back
 function works(w, h) {
   try {
     const c = new OffscreenCanvas(w, h);
@@ -13,7 +12,6 @@ function works(w, h) {
   }
 }
 function search(fn, lo, hi) {
-  // lo works, hi fails
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
     if (fn(mid)) lo = mid; else hi = mid;

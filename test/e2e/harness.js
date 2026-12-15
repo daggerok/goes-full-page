@@ -1,5 +1,3 @@
-// Test build only. Opens a target window, runs the real capture engine on it and lets
-// test/e2e/run.mjs read pixels and thumbnails of the stitched result
 import { capturePage } from './capture.js';
 
 let last = null;
@@ -24,7 +22,6 @@ function waitComplete(tabId) {
 
 function snapshot(y) {
   if (y !== null) window.scrollTo({ left: 0, top: y, behavior: 'instant' });
-  // declarations the capture sets; any of them left behind is a restore bug
   const ours = /(scroll-behavior: auto|scrollbar-width: none|position: static|visibility: hidden|opacity: 0|transition: none|animation: none|overflow: visible|height: auto) !important/g;
   const marks = [];
   for (const e of document.querySelectorAll('*')) {
@@ -39,7 +36,6 @@ function snapshot(y) {
   };
 }
 
-// restored = same scroll position and no capture declaration that was not there before
 function compare(before, after) {
   const left = after.marks.filter((m) => !before.marks.includes(m));
   return {
@@ -95,7 +91,6 @@ window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settle
   };
 };
 
-// points in full-image device pixels -> [[r, g, b, a], ...]
 window.pixels = (points) => {
   const c = new OffscreenCanvas(1, 1);
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -109,7 +104,6 @@ window.pixels = (points) => {
   });
 };
 
-// every row of column x -> colors, run-length encoded: [[r, g, b, count], ...]
 window.column = (x) => {
   const runs = [];
   for (let i = 0; i < last.result.parts.length; i++) {
@@ -129,7 +123,6 @@ window.column = (x) => {
   return runs;
 };
 
-// downscaled PNG of each part, as data URLs
 window.thumbs = async (maxWidth = 480) => {
   const out = [];
   for (const b of last.bitmaps) {
@@ -147,7 +140,6 @@ window.thumbs = async (maxWidth = 480) => {
   return out;
 };
 
-// The popup's own flow (capture, save, open the result tab) on a target window
 window.runFlow = async ({ url, width = 1280, height = 900 }) => {
   const { captureToResult } = await import('./flow.js');
   const win = await chrome.windows.create({ url, width, height, focused: true });
@@ -158,13 +150,11 @@ window.runFlow = async ({ url, width = 1280, height = 900 }) => {
   return { id, windowId: win.id };
 };
 
-// Driver mode: harness.html#drive=<tabId> captures that tab until its own tab is closed
 const drive = /^#drive=(\d+)$/.exec(location.hash);
 if (drive) {
   chrome.tabs.get(Number(drive[1])).then((tab) => capturePage(tab, {})).catch(() => {});
 }
 
-// Stops a capture in the middle: 'abort' (Stop button), 'esc' (Esc in the page) or 'close' (popup closed)
 window.runCancel = async ({ url, mode, width = 1280, height = 900, startY = 300 }) => {
   const win = await chrome.windows.create({ url, width, height, focused: true });
   const tabId = win.tabs[0].id;

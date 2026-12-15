@@ -11,23 +11,19 @@ html { -webkit-text-size-adjust: 100%; font-size: clamp(17px, 0.5vw + 14.5px, 20
 body { margin: 0; background: var(--bg); color: var(--fg); font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif }
 a { color: var(--accent) }
 
-/* the top block is one column; the cards below are balanced CSS columns (no holes) */
 main {
   --gap: 1rem;
   max-width: 96rem; margin: 0 auto; --pad: 1rem; padding: var(--pad) var(--pad) 0;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start;
 }
-/* pandoc wraps everything in one level-1 section: it only passes its children to the grid */
 main > section { display: contents }
 main > p[align=center], main > section > :not(section) { grid-column: 1 / -1; margin: 0 auto; text-align: center }
 main > p[align=center] img { width: clamp(4.5rem, 10vw, 6.5rem); height: auto; border-radius: 22%; box-shadow: 0 6px 24px rgba(216, 27, 96, .3) }
 h1 { font-size: clamp(1.7rem, 4.5vw, 2.8rem); line-height: 1.15; max-width: 28ch; margin-inline: auto }
 .tagline { font-size: clamp(1.15rem, 2.8vw, 1.6rem); font-weight: 600; margin-block: .75rem 1.25rem }
 main > section > p { max-width: 52rem; margin-inline: auto }
-/* the download paragraph: the button, the note under it */
 main > section > p:has(> strong > a) > strong { display: block; margin-bottom: .8rem }
 
-/* the download link is the main button */
 main > section > p > strong > a {
   display: inline-block; padding: .85em 1.6em; border-radius: 999px; color: #fff; text-decoration: none; font-size: 1.15rem;
   background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); box-shadow: 0 6px 20px rgba(216, 27, 96, .35);
@@ -42,8 +38,6 @@ section section p { margin: .5rem 0 }
 li { margin: .35rem 0 }
 ol, ul { padding-left: 1.4rem }
 
-/* contents: a row of chips, the heading is only for screen readers */
-/* the contents row is a sticky navbar: it stays on top while the page scrolls */
 #contents {
   grid-column: 1 / -1; position: sticky; top: 0; z-index: 10; border: 0; border-radius: 0; margin: 0 calc(-1 * var(--pad));
   padding: .6rem var(--pad); background: color-mix(in srgb, var(--bg) 88%, transparent); box-shadow: 0 1px 0 var(--line);
@@ -61,25 +55,20 @@ code.copy { cursor: copy; border-bottom: 1px dashed var(--muted) }
 pre { background: var(--code); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; margin: .6rem 0 }
 pre code { padding: 0; background: none; overflow-wrap: normal }
 img { max-width: 100% }
-/* like the footer of gex, accounts and the ETF apps: it is the bottom gutter, the text is centered in it, the link has no underline */
 footer { display: flex; align-items: center; justify-content: center; min-height: 1rem; padding: 0 .75rem; color: var(--muted); font-size: .75rem; line-height: 1; text-align: center }
 @media (min-width: 40rem) { footer { min-height: 2rem } }
 footer a { color: inherit; text-decoration: none; transition: color .15s }
 footer a:hover, footer a:focus-visible { color: var(--fg) }
 
-/* the cards fill the columns top to bottom, each column about as tall as the others */
 main > section > .cards { grid-column: 1 / -1; margin: 0; text-align: left; column-count: 1; column-gap: var(--gap) }
 .cards > section { break-inside: avoid; margin: 0 0 var(--gap) }
-/* the same gutter everywhere (16px, 24px from 64rem) and the same column breakpoints as the Summary of accounts */
 @media (min-width: 64rem) { main { --gap: 1.5rem; --pad: 1.5rem } }
 @media (min-width: 48rem) { main > section > .cards { column-count: 2 } }
 @media (min-width: 80rem) { main > section > .cards { column-count: 3 } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 
-/* a heading reached from the navbar is not hidden under it; the move is smooth */
 section[id] { scroll-margin-top: 4.5rem }
 html { scroll-behavior: smooth }
-/* narrow screens: one row that scrolls sideways, no scrollbar */
 @media (max-width: 60rem) {
   #contents ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }
   #contents ul::-webkit-scrollbar { display: none }

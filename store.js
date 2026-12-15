@@ -1,4 +1,3 @@
-// Captures live in IndexedDB of the extension until the newest KEEP replace them
 const DB_NAME = 'goes-full-page';
 const STORE = 'captures';
 const KEEP = 10;
