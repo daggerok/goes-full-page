@@ -13,8 +13,8 @@ a { color: var(--accent) }
 
 /* the top block is one column; the cards below are balanced CSS columns (no holes) */
 main {
-  --gap: clamp(.75rem, 2vw, 1.5rem);
-  max-width: 96rem; margin: 0 auto; --pad: clamp(.75rem, 3vw, 2.5rem); padding: clamp(1rem, 4vw, 3rem) var(--pad) 0;
+  --gap: 1rem;
+  max-width: 96rem; margin: 0 auto; --pad: 1rem; padding: var(--pad) var(--pad) 0;
   display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-items: start;
 }
 /* pandoc wraps everything in one level-1 section: it only passes its children to the grid */
@@ -69,8 +69,10 @@ footer a:hover, footer a:focus-visible { color: var(--fg) }
 /* the cards fill the columns top to bottom, each column about as tall as the others */
 main > section > .cards { grid-column: 1 / -1; margin: 0; text-align: left; column-count: 1; column-gap: var(--gap) }
 .cards > section { break-inside: avoid; margin: 0 0 var(--gap) }
-@media (min-width: 52rem) { main > section > .cards { column-count: 2 } }
-@media (min-width: 88rem) { main > section > .cards { column-count: 3 } }
+/* the same gutter everywhere (16px, 24px from 64rem) and the same column breakpoints as the Summary of accounts */
+@media (min-width: 64rem) { main { --gap: 1.5rem; --pad: 1.5rem } }
+@media (min-width: 48rem) { main > section > .cards { column-count: 2 } }
+@media (min-width: 80rem) { main > section > .cards { column-count: 3 } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 
 /* a heading reached from the navbar is not hidden under it; the move is smooth */
