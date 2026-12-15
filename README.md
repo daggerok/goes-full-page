@@ -1,4 +1,4 @@
-# daggerok goes full page fork
+# daggerok goes full page (fork)
 
 A free Chrome extension that saves the whole page, top to bottom, as one PNG. Click the toolbar button (or press
 Alt+Shift+G), wait while it scrolls through the page, and a new tab shows the picture with a Download button.
