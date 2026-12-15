@@ -1,4 +1,5 @@
 import { captureFileName } from './names.js';
+import { buildPdf } from './pdf.js';
 import { loadCapture } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -19,6 +20,26 @@ function showError(text) {
 
 function downloadLink(blob, name, label) {
   return el('a', { className: 'button', href: URL.createObjectURL(blob), download: name, textContent: label });
+}
+
+function pdfButton(rec, name) {
+  const label = 'Download PDF';
+  const button = el('button', { type: 'button', id: 'pdf', className: 'button', textContent: label });
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Making the PDF...';
+    try {
+      const url = URL.createObjectURL(await buildPdf(rec.parts, rec.scale));
+      const link = el('a', { href: url, download: name });
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      button.textContent = label;
+    } catch (e) {
+      button.textContent = 'PDF failed: ' + String((e && e.message) || e);
+    }
+    button.disabled = false;
+  });
+  return button;
 }
 
 async function main() {
@@ -70,6 +91,7 @@ async function main() {
   if (count === 1) {
     $('actions').append(downloadLink(rec.parts[0], captureFileName(rec.pageUrl, when), 'Download PNG'));
   }
+  $('actions').append(pdfButton(rec, captureFileName(rec.pageUrl, when, { ext: 'pdf' })));
 }
 
 main();

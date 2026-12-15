@@ -1,7 +1,9 @@
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -183,6 +185,67 @@ async function checkPartsFlow(page, context, base) {
   }
 }
 
+function pdfPages(buf) {
+  const s = buf.toString('latin1');
+  const boxes = [...s.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const hashes = [...s.matchAll(/\/Width (\d+) \/Height (\d+) [^>]*\/Length (\d+) >>\nstream\n/g)].map((m) => {
+    const start = m.index + m[0].length;
+    const raw = inflateSync(buf.subarray(start, start + Number(m[3])));
+    return { size: `${m[1]}x${m[2]}`, bytes: raw.length, sha: createHash('sha256').update(raw).digest('hex') };
+  });
+  return { head: s.slice(0, 5), tail: s.slice(-6), boxes, hashes };
+}
+
+async function checkPdfFlow(page, context, base, fixture) {
+  const name = 'pdf-' + fixture;
+  try {
+    const resultPage = context.waitForEvent('page', { predicate: (p) => p.url().includes('/result.html?id='), timeout: 180000 });
+    await page.evaluate((o) => window.runFlow(o), { url: base + fixture + '.html' });
+    const rp = await resultPage;
+    await rp.waitForFunction(() => {
+      const imgs = Array.from(document.querySelectorAll('img.shot'));
+      return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);
+    });
+    const shots = await rp.evaluate(async () => {
+      const out = [];
+      for (const img of document.querySelectorAll('img.shot')) {
+        const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        const rgb = new Uint8Array((rgba.length / 4) * 3);
+        for (let i = 0, o = 0; i < rgba.length; i += 4, o += 3) {
+          rgb[o] = rgba[i];
+          rgb[o + 1] = rgba[i + 1];
+          rgb[o + 2] = rgba[i + 2];
+        }
+        const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', rgb));
+        out.push({ w: img.naturalWidth, h: img.naturalHeight, sha: Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('') });
+      }
+      return out;
+    });
+    const [download] = await Promise.all([rp.waitForEvent('download'), rp.click('#pdf')]);
+    const saved = join(OUT, `download-${fixture}.pdf`);
+    await download.saveAs(saved);
+    const pdf = pdfPages(readFileSync(saved));
+    const round = (n) => Math.round(n * 100) / 100;
+    const problems = [];
+    if (!/^127\.0\.0\.1_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.pdf$/.test(download.suggestedFilename())) problems.push('file name ' + download.suggestedFilename());
+    if (pdf.head !== '%PDF-' || pdf.tail !== '%%EOF\n') problems.push('not a PDF');
+    if (pdf.hashes.length !== shots.length || pdf.boxes.length !== shots.length) problems.push(`pages ${pdf.boxes.length}, images ${pdf.hashes.length}, parts ${shots.length}`);
+    else {
+      shots.forEach((s, i) => {
+        const want = [round(s.w / Number(dsf)), round(s.h / Number(dsf))];
+        if (pdf.boxes[i][0] !== want[0] || pdf.boxes[i][1] !== want[1]) problems.push(`page ${i + 1} box ${pdf.boxes[i]}, expected ${want}`);
+        if (pdf.hashes[i].size !== `${s.w}x${s.h}` || pdf.hashes[i].sha !== s.sha) problems.push(`page ${i + 1} pixels differ from the PNG part`);
+      });
+    }
+    return { name, ok: !problems.length, problem: problems.join('; ') || null, pages: shots.length };
+  } catch (e) {
+    return { name, ok: false, problem: String(e && e.message || e) };
+  }
+}
+
 async function checkProdBuild() {
   const name = 'prod-build';
   const dir = join(OUT, 'prod');
@@ -287,6 +350,11 @@ async function main() {
     console.log(JSON.stringify(results[results.length - 1]));
     results.push(await checkPartsFlow(page, context, base));
     console.log(JSON.stringify(results[results.length - 1]));
+    for (const fixture of ['short', 'long', 'tall']) {
+      if (only.length && !only.includes(fixture)) continue;
+      results.push(await checkPdfFlow(page, context, base, fixture));
+      console.log(JSON.stringify(results[results.length - 1]));
+    }
   } finally {
     await context.close();
   }

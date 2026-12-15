@@ -42,6 +42,8 @@ this way, just dismiss it
    put back as it was
 3. A new tab opens with the picture. Click **Download PNG**. The file is named after the site and the time, for
    example `example.com_2026-12-14_21-05-33.png`. A very long page comes as several files: `..._part-1-of-3.png`
+4. Click **Download PDF** for the same capture as a PDF: one page per part, as big as the page was in the browser, no
+   margins. It is made in the tab, nothing is sent anywhere
 
 The newest 10 captures stay in the extension's own storage, older ones are removed
 

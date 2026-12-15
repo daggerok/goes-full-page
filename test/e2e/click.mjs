@@ -107,6 +107,13 @@ async function oneRun(n, base) {
     if (res.width < wMin || res.width > wMax) problems.push(`width ${res.width}, expected ${wMin}..${wMax}`);
     if (!NAME_RE.test(res.file || '')) problems.push(`file name ${res.file}`);
     if (afterY !== START_Y) problems.push(`scroll ${afterY}, expected ${START_Y}`);
+    const [download] = await Promise.all([rp.waitForEvent('download'), rp.click('#pdf')]);
+    const pdfPath = join(OUT, `click-${n}.pdf`);
+    await download.saveAs(pdfPath);
+    const pdf = readFileSync(pdfPath).toString('latin1');
+    const figures = await rp.evaluate(() => document.querySelectorAll('img.shot').length);
+    if (!pdf.startsWith('%PDF-') || (pdf.match(/\/Type \/Page /g) || []).length !== figures) problems.push('PDF is not valid or has not one page per part');
+    rmSync(pdfPath, { force: true });
     out.ok = problems.length === 0;
     if (problems.length) out.problem = problems.join('; ');
   } catch (e) {
