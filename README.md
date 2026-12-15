@@ -16,7 +16,6 @@ inside your browser: no account, no server, no tracking, no ads, no BS.
 - [Good to know](#good-to-know)
 - [Permissions and privacy](#permissions-and-privacy)
 - [For developers](#for-developers)
-- [License](#license)
 
 ## Install in 2 minutes
 
@@ -87,7 +86,3 @@ scripts/build.sh
 Writes `dist/goes-full-page/` (the folder to load) and `dist/goes-full-page-v<version>.zip`, and prints the zip's
 sha256. It needs only bash, zip and the usual command-line tools, no Node. The extension itself has no
 dependencies and no build step; `package.json` holds only the test tools (`npm test`, `npm run test:e2e`)
-
-## License
-
-Copyright (c) 2026 daggerok. MIT license, see [LICENSE](LICENSE)

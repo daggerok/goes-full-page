@@ -14,7 +14,7 @@ pandoc README.md -f gfm -t html5 -s --section-divs \
   --template site/template.html \
   -o "$out/index.html"
 # the cards (Install ... For developers) go into one wrapper that CSS fills as balanced columns, so no card leaves a hole
-perl -0pi -e 's/(<section id="install-in-2-minutes")/<div class="cards">\n$1/; s/(<section id="license")/<\/div>\n$1/' "$out/index.html"
+perl -0pi -e 's/(<section id="install-in-2-minutes")/<div class="cards">\n$1/; s/\n<\/main>/\n<\/div>\n<\/main>/' "$out/index.html"
 grep -q '<div class="cards">' "$out/index.html"
 grep -q '^</div>$' "$out/index.html"
 touch "$out/.nojekyll"
