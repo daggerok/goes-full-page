@@ -1,75 +1,58 @@
+<p align="center"><img src="assets/icon.svg" alt="" width="96" height="96"></p>
+
 # daggerok goes full page (one of the GoFullPage fork...)
 
-A free Chrome extension that saves the whole page, top to bottom, as one PNG. Click the toolbar button (or press
-Alt+Shift+G), wait while it scrolls through the page, and a new tab shows the picture with a Download button.
-Everything happens inside your browser: no account, no server, no tracking
+**Save a whole web page, top to bottom, as one PNG picture.** A free Chrome extension: click the button, wait a few
+seconds while it scrolls through the page, and a new tab shows the result with a Download button. Everything happens
+inside your browser: no account, no server, no tracking.
+
+**[Download goes-full-page zip file](https://github.com/daggerok/goes-full-page/releases/latest/download/goes-full-page.zip)**
+(always the latest release; all versions and their notes are on the
+[releases page](https://github.com/daggerok/goes-full-page/releases))
 
 ## Contents
 
-- [Install](#install)
+- [Install in 2 minutes](#install-in-2-minutes)
+- [How to use it](#how-to-use-it)
 - [Update](#update)
-- [Use](#use)
-- [Build](#build)
-- [Permissions](#permissions)
-- [Privacy](#privacy)
-- [Known limitations](#known-limitations)
-- [Credits](#credits)
-- [License](#license)
+- [Good to know](#good-to-know)
+- [Permissions and privacy](#permissions-and-privacy)
+- [For developers](#for-developers)
+- [Credits and license](#credits-and-license)
 
-## Install
+## Install in 2 minutes
 
-Needs Chrome 140 or newer
+The extension is not in the Chrome Web Store, so you add it by hand. You need Chrome 140 or newer.
 
-1. Open https://github.com/daggerok/goes-full-page/releases and download `goes-full-page-vX.Y.Z.zip` of the newest
-   release
-2. Unzip it. You get a folder named `goes-full-page`. Move it to a place where it can stay (for example your
-   Documents folder): Chrome loads the extension from this folder every time it starts
-3. Open `chrome://extensions` in Chrome
-4. Turn on **Developer mode** (switch in the top right corner)
-5. Click **Load unpacked** and choose the `goes-full-page` folder from step 2 (the folder that holds
-   `manifest.json`)
-6. Click the puzzle icon in the toolbar and pin **daggerok goes full page**, so its button is always visible
+1. [Download the goes-full-page zip file](https://github.com/daggerok/goes-full-page/releases/latest/download/goes-full-page.zip)
+   and unzip it (double-click it on a Mac). You get a folder named `goes-full-page`
+2. Move that folder where it can stay, for example into Documents. Chrome reads the extension from this folder every
+   time it starts, so do not delete it
+3. In Chrome open `chrome://extensions` (copy it into the address bar)
+4. Turn on **Developer mode**, the switch in the top right corner
+5. Click **Load unpacked** and choose the `goes-full-page` folder (the one that holds `manifest.json`)
+6. Click the puzzle icon in the toolbar and pin **daggerok goes full page**, so its button is always in sight
+
+Chrome may show a "disable developer mode extensions" notice when it starts. That is normal for extensions added
+this way, just dismiss it
+
+## How to use it
+
+1. Open the page you want to save and click the extension button, or press Alt+Shift+G
+2. Keep the small window under the button open while the progress bar runs. **Stop** or Esc cancels, and the page is
+   put back as it was
+3. A new tab opens with the picture. Click **Download PNG**. The file is named after the site and the time, for
+   example `example.com_2026-12-14_21-05-33.png`. A very long page comes as several files: `..._part-1-of-3.png`
+
+The newest 10 captures stay in the extension's own storage, older ones are removed
 
 ## Update
 
-1. Download the zip of the newer release and unzip it
+1. [Download the zip file](https://github.com/daggerok/goes-full-page/releases/latest/download/goes-full-page.zip) again and unzip it
 2. Replace the old `goes-full-page` folder with the new one (same place, same name)
 3. Open `chrome://extensions` and click the reload arrow on the **daggerok goes full page** card
 
-## Use
-
-1. Open the page you want to save and click the extension button (or press Alt+Shift+G)
-2. Keep the small window under the button open while the progress bar runs. Press **Stop** or Esc to cancel
-3. A new tab opens with the picture. Click **Download PNG**. The file is named after the site and the time, for
-   example `example.com_2026-12-14_21-05-33.png`
-
-The newest 10 captures are kept in the extension's own storage, older ones are removed
-
-## Build
-
-```bash
-scripts/build.sh
-```
-
-Writes `dist/goes-full-page/` (the folder to load) and `dist/goes-full-page-v<version>.zip`, and prints the zip's
-sha256. It needs only bash, zip and the usual command-line tools, no Node. The extension itself has no
-dependencies and no build step; `package.json` holds only the test tools (`npm test`, `npm run test:e2e`)
-
-## Permissions
-
-- `activeTab`: lets the extension read the tab you clicked it on, only after your click, only that tab
-- `scripting`: runs the scrolling script in that tab during the capture
-- `storage`: keeps settings (none yet)
-
-No access to all sites, no history, no tabs list, no network permissions
-
-## Privacy
-
-Nothing leaves your browser. The extension makes no network requests, has no analytics and loads no remote code.
-Captures are kept in the extension's own browser storage until a newer capture pushes them out or you remove the
-extension
-
-## Known limitations
+## Good to know
 
 - The small window under the button must stay open during the capture: clicking somewhere else closes it and stops
   the capture (the page is put back as it was)
@@ -85,10 +68,29 @@ extension
 - About 0.6 seconds per screen: Chrome allows only 2 screen grabs per second
 - In an incognito window the result opens in a new normal window, because extension pages cannot open in incognito
 
-## Credits
+## Permissions and privacy
 
-Based on https://github.com/mrcoles/full-page-screen-capture-chrome-extension by Peter Coles, MIT license
+- `activeTab`: lets the extension read the tab you clicked it on, only after your click, only that tab
+- `scripting`: runs the scrolling script in that tab during the capture
+- `storage`: keeps settings (none yet)
 
-## License
+No access to all sites, no history, no tabs list, no network permissions
 
-MIT, see LICENSE
+Nothing leaves your browser. The extension makes no network requests, has no analytics and loads no remote code.
+Captures are kept in the extension's own browser storage until a newer capture pushes them out or you remove the
+extension
+
+## For developers
+
+```bash
+scripts/build.sh
+```
+
+Writes `dist/goes-full-page/` (the folder to load) and `dist/goes-full-page-v<version>.zip`, and prints the zip's
+sha256. It needs only bash, zip and the usual command-line tools, no Node. The extension itself has no
+dependencies and no build step; `package.json` holds only the test tools (`npm test`, `npm run test:e2e`)
+
+## Credits and license
+
+Based on [full-page-screen-capture-chrome-extension](https://github.com/mrcoles/full-page-screen-capture-chrome-extension)
+by Peter Coles. MIT license, see [LICENSE](LICENSE)

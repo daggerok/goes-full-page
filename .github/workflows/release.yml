@@ -26,6 +26,10 @@ jobs:
       - name: Build the zip
         run: bash scripts/build.sh
 
+      - name: Same zip without the version in its name
+        # so the README can link to .../releases/latest/download/goes-full-page.zip
+        run: cp dist/goes-full-page-v*.zip dist/goes-full-page.zip
+
       - name: Release notes from CHANGELOG.md
         run: |
           version="${GITHUB_REF_NAME#v}"
