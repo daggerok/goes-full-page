@@ -1,10 +1,13 @@
 {
-  "name": "Full Page Screen Capture",
-  "version": "1.0.1",
+  "name": "daggerok goes full page",
+  "version": "1.0.0",
   "manifest_version": 2,
-  "description": "Screen capture your current page in entirety and reliably!",
+  "description": "Saves the whole page as one PNG with a single click. Works offline, collects nothing.",
   "browser_action": {
-    "default_icon": "icon-999.png",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png"
+    },
     "default_popup": "popup.html"
   },
   "commands": {
@@ -14,10 +17,15 @@
       }
     }
   },
-  "permissions": [ "activeTab", "storage", "unlimitedStorage" ],
+  "permissions": [
+    "activeTab",
+    "storage",
+    "unlimitedStorage"
+  ],
   "icons": {
-    "16": "icon16-999.png",
-    "48": "icon48-999.png",
-    "128": "icon128-999.png"
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   }
 }

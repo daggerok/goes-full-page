@@ -2,7 +2,7 @@
 
 ## Upstream inventory (step 4)
 
-Upstream: https://github.com/mrcoles/full-page-screen-capture-chrome-extension at `d1b6bbb`
+Upstream (see the Credits line in README.md) at `d1b6bbb`
 (2026-08-11, branch `master`, MIT). The task brief said "last pushed Jan 2023": the GitHub API shows
 `pushed_at 2026-08-12`, the newest commit only changes the loader
 

@@ -1,4 +1,4 @@
-// Copyright (c) 2012,2013 Peter Coles - http://mrcoles.com/ - All rights reserved.
+// See LICENSE for copyright and license
 // Use of this source code is governed by the MIT License found in LICENSE
 
 
@@ -32,7 +32,7 @@ function getFilename(contentURL) {
     } else {
         name = '';
     }
-    return 'screencapture' + name + '-' + Date.now() + '.png';
+    return 'goes-full-page' + name + '-' + Date.now() + '.png';
 }
 
 
