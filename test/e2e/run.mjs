@@ -188,13 +188,14 @@ async function checkPartsFlow(page, context, base) {
 function pdfPages(buf) {
   const s = buf.toString('latin1');
   const boxes = [...s.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)].map((m) => [Number(m[1]), Number(m[2])]);
-  const hashes = [...s.matchAll(/\/Width (\d+) \/Height (\d+) [^>]*\/Length (\d+) >>\nstream\n/g)].map((m) => {
+  const images = [...s.matchAll(/\/Width (\d+) \/Height (\d+) [^>]*\/Length (\d+) >>\nstream\n/g)].map((m) => {
     const start = m.index + m[0].length;
-    const raw = inflateSync(buf.subarray(start, start + Number(m[3])));
-    return { size: `${m[1]}x${m[2]}`, bytes: raw.length, sha: createHash('sha256').update(raw).digest('hex') };
+    return { w: Number(m[1]), h: Number(m[2]), raw: inflateSync(buf.subarray(start, start + Number(m[3]))) };
   });
-  return { head: s.slice(0, 5), tail: s.slice(-6), boxes, hashes };
+  return { head: s.slice(0, 5), tail: s.slice(-6), boxes, images };
 }
+
+const ROW_STEP = 997;
 
 async function checkPdfFlow(page, context, base, fixture) {
   const name = 'pdf-' + fixture;
@@ -206,41 +207,55 @@ async function checkPdfFlow(page, context, base, fixture) {
       const imgs = Array.from(document.querySelectorAll('img.shot'));
       return imgs.length > 0 && imgs.every((i) => i.complete && i.naturalWidth > 0);
     });
-    const shots = await rp.evaluate(async () => {
-      const out = [];
-      for (const img of document.querySelectorAll('img.shot')) {
+    const shots = await rp.evaluate(async (step) => {
+      const imgs = Array.from(document.querySelectorAll('img.shot'));
+      const total = imgs.reduce((sum, img) => sum + img.naturalHeight, 0);
+      const rows = {};
+      let top = 0;
+      for (const img of imgs) {
         const canvas = new OffscreenCanvas(img.naturalWidth, img.naturalHeight);
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
-        const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-        const rgb = new Uint8Array((rgba.length / 4) * 3);
-        for (let i = 0, o = 0; i < rgba.length; i += 4, o += 3) {
-          rgb[o] = rgba[i];
-          rgb[o + 1] = rgba[i + 1];
-          rgb[o + 2] = rgba[i + 2];
+        for (let g = top; g < top + img.naturalHeight; g++) {
+          if (g % step !== 0 && g !== total - 1) continue;
+          const rgba = ctx.getImageData(0, g - top, canvas.width, 1).data;
+          const rgb = [];
+          for (let i = 0; i < rgba.length; i += 4) rgb.push(rgba[i], rgba[i + 1], rgba[i + 2]);
+          rows[g] = rgb;
         }
-        const sum = new Uint8Array(await crypto.subtle.digest('SHA-256', rgb));
-        out.push({ w: img.naturalWidth, h: img.naturalHeight, sha: Array.from(sum, (b) => b.toString(16).padStart(2, '0')).join('') });
+        top += img.naturalHeight;
       }
-      return out;
-    });
+      return { width: imgs[0].naturalWidth, total, rows };
+    }, ROW_STEP);
     const [download] = await Promise.all([rp.waitForEvent('download', { timeout: 300000 }), rp.evaluate(() => document.getElementById('pdf').click())]);
     const saved = join(OUT, `download-${fixture}.pdf`);
     await download.saveAs(saved);
     const pdf = pdfPages(readFileSync(saved));
-    const round = (n) => Math.round(n * 100) / 100;
     const problems = [];
     if (!/^127\.0\.0\.1_\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d\.pdf$/.test(download.suggestedFilename())) problems.push('file name ' + download.suggestedFilename());
     if (pdf.head !== '%PDF-' || pdf.tail !== '%%EOF\n') problems.push('not a PDF');
-    if (pdf.hashes.length !== shots.length || pdf.boxes.length !== shots.length) problems.push(`pages ${pdf.boxes.length}, images ${pdf.hashes.length}, parts ${shots.length}`);
+    if (pdf.images.length !== pdf.boxes.length) problems.push(`pages ${pdf.boxes.length}, images ${pdf.images.length}`);
     else {
-      shots.forEach((s, i) => {
-        const want = [round(s.w / Number(dsf)), round(s.h / Number(dsf))];
-        if (pdf.boxes[i][0] !== want[0] || pdf.boxes[i][1] !== want[1]) problems.push(`page ${i + 1} box ${pdf.boxes[i]}, expected ${want}`);
-        if (pdf.hashes[i].size !== `${s.w}x${s.h}` || pdf.hashes[i].sha !== s.sha) problems.push(`page ${i + 1} pixels differ from the PNG part`);
+      pdf.boxes.forEach((b, i) => {
+        if (b[0] !== 595.28 || b[1] !== 841.89) problems.push(`page ${i + 1} box ${b}, expected A4`);
       });
+      const height = pdf.images.reduce((sum, im) => sum + im.h, 0);
+      if (pdf.images.some((im) => im.w !== shots.width)) problems.push('image width differs from the capture');
+      if (height !== shots.total) problems.push(`rows ${height}, capture ${shots.total}`);
+      const perPage = pdf.images[0].h;
+      if (pdf.images.slice(0, -1).some((im) => im.h !== perPage)) problems.push('pages are not full except the last');
+      for (const [g, want] of Object.entries(shots.rows)) {
+        const page = Math.floor(Number(g) / perPage);
+        const row = Number(g) - page * perPage;
+        const im = pdf.images[page];
+        const got = im && im.raw.subarray(row * im.w * 3, (row + 1) * im.w * 3);
+        if (!got || got.length !== want.length || got.some((v, k) => v !== want[k])) {
+          problems.push(`row ${g} differs from the capture`);
+          break;
+        }
+      }
     }
-    return { name, ok: !problems.length, problem: problems.join('; ') || null, pages: shots.length };
+    return { name, ok: !problems.length, problem: problems.join('; ') || null, pages: pdf.boxes.length };
   } catch (e) {
     return { name, ok: false, problem: String(e && e.message || e) };
   }

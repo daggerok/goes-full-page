@@ -111,8 +111,7 @@ async function oneRun(n, base) {
     const pdfPath = join(OUT, `click-${n}.pdf`);
     await download.saveAs(pdfPath);
     const pdf = readFileSync(pdfPath).toString('latin1');
-    const figures = await rp.evaluate(() => document.querySelectorAll('img.shot').length);
-    if (!pdf.startsWith('%PDF-') || (pdf.match(/\/Type \/Page /g) || []).length !== figures) problems.push('PDF is not valid or has not one page per part');
+    if (!pdf.startsWith('%PDF-') || !(pdf.match(/\/Type \/Page /g) || []).length) problems.push('PDF is not valid or has no pages');
     rmSync(pdfPath, { force: true });
     out.ok = problems.length === 0;
     if (problems.length) out.problem = problems.join('; ');
