@@ -99,9 +99,9 @@ async function deflate(strips) {
 }
 
 export async function buildPdf(parts, scale, options = {}, io = {}) {
-  const size = io.size || pngSize;
+  const measure = io.size || pngSize;
   const render = io.render ? io.render(parts) : pageRenderer(parts);
-  const pages = layoutPages(await Promise.all(parts.map(size)), scale, options);
+  const pages = layoutPages(await Promise.all(parts.map(measure)), scale, options);
   const chunks = [];
   const offsets = [];
   let size = 0;
