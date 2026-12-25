@@ -64,8 +64,10 @@ The newest 10 captures stay in the extension's own storage, older ones are remov
 - Endless feeds: before the capture the page is scrolled through to load lazy content, up to 150 screens or 8
   seconds, then the capture takes what is loaded
 - Very tall or wide pages are split into several PNG files, because a single image in Chrome has a size limit
-- Chrome does not let extensions capture `chrome://` pages, the Chrome Web Store, PDFs in Chrome's viewer, or
-  `file://` pages: the extension says so instead of capturing
+- Chrome does not let extensions capture `chrome://` pages, the Chrome Web Store or PDFs in Chrome's viewer: the
+  extension says so instead of capturing
+- Files from your disk (`file://` pages) need one switch first: open `chrome://extensions`, click **Details** on the
+  extension and turn on **Allow access to file URLs**
 - About 0.6 seconds per screen: Chrome allows only 2 screen grabs per second
 - In an incognito window the result opens in a new normal window, because extension pages cannot open in incognito
 
@@ -73,8 +75,6 @@ The newest 10 captures stay in the extension's own storage, older ones are remov
 
 - `activeTab`: lets the extension read the tab you clicked it on, only after your click, only that tab
 - `scripting`: runs the scrolling script in that tab during the capture
-- `storage`: keeps settings (none yet)
-
 No access to all sites, no history, no tabs list, no network permissions
 
 Nothing leaves your browser. The extension makes no network requests, has no analytics and loads no remote code.
