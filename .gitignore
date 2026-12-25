@@ -1,0 +1,6 @@
+dist/
+*.pem
+.DS_Store
+node_modules/
+test/.out/
+*.log
