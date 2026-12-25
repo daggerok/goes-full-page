@@ -82,7 +82,49 @@ function compareRuns(actual, expected) {
 
 const bands = (h, count = Infinity) => (y) => (y < h * count ? bandColor(Math.floor(y / h)) : [255, 255, 255]);
 
+// a header of 60 px in the flow, then bands: each must show exactly once
+const headAndBands = (r, col) => compareRuns(col, expectedRuns((y) => (y < 60 ? [255, 0, 0] : bandColor(Math.floor((y - 60) / 100))), r.cssHeight, r.scale));
+
+// the fixed footer stays where the first frame saw it
+const headBandsAndFoot = (r, col) => compareRuns(col, expectedRuns((y) => {
+  if (y < 60) return [255, 0, 0];
+  const overlap = Math.abs(r.scale - Math.round(r.scale)) > 0.001 ? 2 : 0;
+  if (y >= r.viewHeight - 40 && y < r.viewHeight - overlap) return [0, 0, 255];
+  return bandColor(Math.floor((y - 60) / 100));
+}, r.cssHeight, r.scale));
+
+// band edges are counted in device pixels, dividing by a zoomed scale rounds them wrong
+const zoomed = (r, col) => compareRuns(col, expectedRuns(bands(Math.round(100 * r.scale)), Math.round(r.cssHeight * r.scale), 1));
+
 const FIXTURE_CASES = {
+  anchor: {
+    window: [1280, 900],
+    check: (r, col) => compareRuns(col, expectedRuns((y) => {
+      if (y < 400) return bandColor(Math.floor(y / 100));
+      if (y < 460) return y >= 410 && y < 450 ? [0, 255, 0] : [255, 0, 0];
+      return bandColor(Math.floor((y - 460) / 100));
+    }, r.cssHeight, r.scale)),
+  },
+  latefix: { window: [1280, 900], check: headAndBands },
+  latesticky: { window: [1280, 900], check: headAndBands },
+  snap: { window: [1280, 900], check: (r, col) => compareRuns(col, expectedRuns(bands(500), r.cssHeight, r.scale)) },
+  clipx: {
+    window: [1280, 900],
+    check: (r, col) => (r.cssWidth !== r.viewWidth ? `cssWidth ${r.cssWidth}, expected ${r.viewWidth}` :
+      compareRuns(col, expectedRuns(bands(100), r.cssHeight, r.scale))),
+  },
+  rtl: {
+    window: [1280, 900],
+    points: (r) => [100, 900, 1100, 1900].map((x) => [x * r.scale, 50 * r.scale]),
+    check: (r, col, px) => {
+      if (r.cssWidth !== 2000) return `cssWidth ${r.cssWidth}, expected 2000`;
+      const want = [[0, 0, 255], [0, 0, 255], [255, 0, 0], [255, 0, 0]];
+      const bad = px.findIndex((p, i) => !p || !same(p, want[i]));
+      return bad < 0 ? null : `point ${bad}: got ${JSON.stringify(px[bad])} expected ${want[bad]}`;
+    },
+  },
+  'zoom-110': { page: 'long', zoom: 1.1, window: [1280, 900], check: zoomed },
+  'zoom-90': { page: 'long', zoom: 0.9, window: [1280, 900], check: zoomed },
   'doc.pdf': { window: [1280, 900], expectError: /^(pdf|blocked)/ },
   short: { window: [1280, 900], check: (r, col) => compareRuns(col, expectedRuns(bands(100, 5), r.cssHeight, r.scale)) },
   long: { window: [1280, 900], check: (r, col) => compareRuns(col, expectedRuns(bands(100), r.cssHeight, r.scale)) },
@@ -92,15 +134,8 @@ const FIXTURE_CASES = {
     check: (r, col) => (r.parts.length < 2 ? `expected 2+ parts, got ${r.parts.length}` :
       compareRuns(col, expectedRuns(bands(100), r.cssHeight, r.scale))),
   },
-  sticky: {
-    window: [1280, 900],
-    check: (r, col) => compareRuns(col, expectedRuns((y) => {
-      if (y < 60) return [255, 0, 0];
-      const overlap = Math.abs(r.scale - Math.round(r.scale)) > 0.001 ? 2 : 0;
-      if (y >= r.viewHeight - 40 && y < r.viewHeight - overlap) return [0, 0, 255];
-      return bandColor(Math.floor((y - 60) / 100));
-    }, r.cssHeight, r.scale)),
-  },
+  sticky: { window: [1280, 900], check: headBandsAndFoot },
+  shadow: { window: [1280, 900], check: headBandsAndFoot },
   banner: {
     window: [1280, 900],
     check: (r, col) => {
@@ -325,12 +360,12 @@ async function main() {
     mkdirSync(join(OUT, 'thumbs'), { recursive: true });
 
     const cases = Object.entries(FIXTURE_CASES).filter(([name]) => !only.length || only.includes(name));
-    const jobs = cases.map(([name, c]) => ({ name, url: base + (name.includes('.') ? name : name + '.html'), c }));
+    const jobs = cases.map(([name, c]) => ({ name, url: base + (name.includes('.') ? name : (c.page || name) + '.html'), c }));
     if (withSites) for (const [name, url] of SITES) jobs.push({ name, url, c: { window: [1280, 900], site: true } });
 
     for (const { name, url, c } of jobs) {
       const [width, height] = c.window;
-      const r = await page.evaluate((o) => window.runCapture(o), { url, width, height, startY: c.site ? 0 : 300, settleMs: c.site ? 4000 : 300 });
+      const r = await page.evaluate((o) => window.runCapture(o), { url, width, height, startY: c.site ? 0 : 300, settleMs: c.site ? 4000 : 300, zoom: c.zoom });
       if (c.expectError) {
         const problem = c.expectError.test(r.error || '') ? null : `error ${r.error}, expected ${c.expectError}`;
         results.push({ name, ok: !problem, problem, error: r.error });
@@ -354,9 +389,10 @@ async function main() {
       results.push(line);
       console.log(JSON.stringify(line));
     }
-    for (const mode of ['abort', 'esc', 'close']) {
-      const r = await page.evaluate((o) => window.runCancel(o), { url: base + 'sticky.html', mode });
-      const expectErr = mode === 'close' ? 'closed' : 'cancelled';
+    // the -early ones cancel while the page is still being scrolled for preparation
+    for (const mode of ['abort', 'esc', 'close', 'esc-early', 'close-early']) {
+      const r = await page.evaluate((o) => window.runCancel(o), { url: base + (mode.endsWith('-early') ? 'tall.html' : 'sticky.html'), mode });
+      const expectErr = mode.startsWith('close') ? 'closed' : 'cancelled';
       const problem = !r.restored || r.pageChangedStyles ? `not restored: ${JSON.stringify(r)}` : r.error !== expectErr ? `error ${r.error}, expected ${expectErr}` : null;
       results.push({ name: 'cancel-' + mode, ok: !problem, problem });
       console.log(JSON.stringify(results[results.length - 1]));

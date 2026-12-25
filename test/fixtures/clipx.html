@@ -1,0 +1,4 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hidden horizontal overflow and a fixed element with inline styles</title>
+<link rel="stylesheet" href="base.css"><style>body { overflow-x: hidden; } #off { position: absolute; left: 100%; top: 0; width: 400px; height: 500px; background: rgb(255,0,0); } #dot { position: fixed; right: 0; top: 0; width: 20px; height: 20px; }</style></head>
+<body><div id="off"></div><div id="dot" style="transition-duration: 1s; animation-delay: 2s;"></div><script src="bands.js"></script><script src="clipx.js"></script></body></html>

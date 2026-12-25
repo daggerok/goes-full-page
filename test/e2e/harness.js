@@ -22,7 +22,7 @@ function waitComplete(tabId) {
 
 function snapshot(y) {
   if (y !== null) window.scrollTo({ left: 0, top: y, behavior: 'instant' });
-  const ours = /(scroll-behavior: auto|scrollbar-width: none|position: static|visibility: hidden|opacity: 0|transition: none|animation: none|overflow: visible|height: auto) !important/g;
+  const ours = /(scroll-behavior: auto|scrollbar-width: none|scroll-snap-type: none|position: relative|visibility: hidden|opacity: 0|transition-property: none|animation-name: none|overflow(-x|-y)?: visible|height: auto) !important/g;
   const marks = [];
   for (const e of document.querySelectorAll('*')) {
     const st = e.getAttribute('style') || '';
@@ -50,10 +50,14 @@ async function inTab(tabId, func, args) {
   return r.result;
 }
 
-window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settleMs = 500 }) => {
+window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settleMs = 500, zoom = 1 }) => {
   const win = await chrome.windows.create({ url, width, height, focused: true });
   const tabId = win.tabs[0].id;
   await waitComplete(tabId);
+  if (zoom !== 1) {
+    await chrome.tabs.setZoomSettings(tabId, { scope: 'per-tab' });
+    await chrome.tabs.setZoom(tabId, zoom);
+  }
   await new Promise((r) => setTimeout(r, settleMs));
   const before = await inTab(tabId, snapshot, [startY]);
   const tab = await chrome.tabs.get(tabId);
@@ -163,7 +167,26 @@ window.runCancel = async ({ url, mode, width = 1280, height = 900, startY = 300 
   const before = await inTab(tabId, snapshot, [startY]);
   const tab = await chrome.tabs.get(tabId);
   let error = null;
-  if (mode === 'close') {
+  const pressEsc = () => inTab(tabId, () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), []);
+  const preparing = async () => {
+    while ((await inTab(tabId, () => window.scrollY, [])) < 2000) await new Promise((r) => setTimeout(r, 30));
+  };
+  if (mode === 'esc-early' || mode === 'close-early') {
+    let done;
+    if (mode === 'esc-early') {
+      done = capturePage(tab, {}).then(() => null, (e) => String((e && e.message) || e));
+      await preparing();
+      await pressEsc();
+    } else {
+      const driver = await chrome.tabs.create({ url: chrome.runtime.getURL('harness.html#drive=' + tabId), active: false });
+      await preparing();
+      await chrome.tabs.remove(driver.id);
+      done = Promise.resolve('closed');
+    }
+    error = await done;
+    // the preparation used to go on for seconds after the cancel
+    await new Promise((r) => setTimeout(r, 6000));
+  } else if (mode === 'close') {
     const driver = await chrome.tabs.create({ url: chrome.runtime.getURL('harness.html#drive=' + tabId), active: false });
     await new Promise((r) => setTimeout(r, 3000));
     await chrome.tabs.remove(driver.id);
@@ -176,9 +199,7 @@ window.runCancel = async ({ url, mode, width = 1280, height = 900, startY = 300 
         onProgress: (done) => {
           if (done < 2) return;
           if (mode === 'abort') controller.abort();
-          if (mode === 'esc') {
-            inTab(tabId, () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })), []);
-          }
+          if (mode === 'esc') pressEsc();
         },
       });
     } catch (e) {

@@ -1,3 +1,5 @@
+import { MAX_CANVAS_AREA } from './stitch.js';
+
 const text = new TextEncoder();
 const STRIP_ROWS = 256;
 const num = (n) => String(Math.round(n * 100) / 100);
@@ -19,7 +21,7 @@ export function layoutPages(sizes, scale, { format = 'a4', margin = 18 } = {}) {
   }
   const width = sizes[0][0];
   const k = (A4.w - 2 * margin) / width;
-  const perPage = Math.floor((A4.h - 2 * margin) / k);
+  const perPage = Math.min(Math.floor((A4.h - 2 * margin) / k), Math.floor(MAX_CANVAS_AREA / width));
   const total = sizes.reduce((sum, s) => sum + s[1], 0);
   const pages = [];
   for (let from = 0; from < total; from += perPage) {
@@ -52,6 +54,8 @@ export function pageRenderer(parts) {
     const { width, height } = page;
     const canvas = new OffscreenCanvas(width, height);
     const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, width, height);
     for (const s of page.slices) {
       const b = await bitmap(s.part);
       ctx.drawImage(b, 0, s.srcY, b.width, s.h, 0, s.dstY, width, s.h);

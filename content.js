@@ -45,9 +45,12 @@
     el.style.setProperty(prop, value, 'important');
   }
 
-  function eachElement(fn) {
-    const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT);
-    for (let node = walker.currentNode; node; node = walker.nextNode()) fn(node);
+  function eachElement(fn, root = document.documentElement) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    for (let node = root.nodeType === 1 ? root : walker.nextNode(); node; node = walker.nextNode()) {
+      fn(node);
+      if (node.shadowRoot) eachElement(fn, node.shadowRoot);
+    }
   }
 
   function restore() {
@@ -82,15 +85,20 @@
     const bodyScrolls = /(auto|scroll)/.test(getComputedStyle(body).overflowY) &&
       body.scrollHeight > body.clientHeight + 1;
     if (rootScrolls || !bodyScrolls) return;
-    setStyle(html, 'overflow', 'visible');
+    for (const p of ['overflow-x', 'overflow-y']) setStyle(html, p, 'visible');
     setStyle(html, 'height', 'auto');
-    setStyle(body, 'overflow', 'visible');
+    for (const p of ['overflow-x', 'overflow-y']) setStyle(body, p, 'visible');
     setStyle(body, 'height', 'auto');
+  }
+
+  function backInFlow(el) {
+    setStyle(el, 'position', 'relative');
+    for (const p of ['top', 'right', 'bottom', 'left']) setStyle(el, p, 'auto');
   }
 
   function unstick() {
     eachElement((el) => {
-      if (getComputedStyle(el).position === 'sticky') setStyle(el, 'position', 'static');
+      if (el.style && getComputedStyle(el).position === 'sticky') backInFlow(el);
     });
   }
 
@@ -99,15 +107,20 @@
     const vh = window.innerHeight;
     let hidden = 0;
     eachElement((el) => {
-      if (state.hidden.has(el)) return;
+      if (!el.style || state.hidden.has(el)) return;
       const cs = getComputedStyle(el);
+      if (cs.position === 'sticky' || (cs.position === 'fixed' && state.flow.has(el))) {
+        backInFlow(el);
+        hidden++;
+        return;
+      }
       if (cs.position !== 'fixed' || cs.visibility === 'hidden') return;
       const r = el.getBoundingClientRect();
       if (r.width >= vw * BACKDROP_SHARE && r.height >= vh * BACKDROP_SHARE) return;
       state.hidden.add(el);
       // transitions beat !important, so freeze them and hide the whole subtree by opacity
-      setStyle(el, 'transition', 'none');
-      setStyle(el, 'animation', 'none');
+      setStyle(el, 'transition-property', 'none');
+      setStyle(el, 'animation-name', 'none');
       setStyle(el, 'visibility', 'hidden');
       setStyle(el, 'opacity', '0');
       hidden++;
@@ -125,7 +138,11 @@
     await Promise.race([loaded, sleep(ms)]);
   }
 
-  async function preScroll() {
+  function mustOwn(own) {
+    if (state !== own) throw new Error('cancelled');
+  }
+
+  async function preScroll(own) {
     const started = performance.now();
     const vh = window.innerHeight;
     for (let i = 1; i <= PRESCROLL_MAX_STEPS; i++) {
@@ -135,10 +152,17 @@
       const y = Math.min(i * vh, max);
       jump(0, y);
       await settle(PRESCROLL_SETTLE_MS);
+      mustOwn(own);
       if (y >= max) break;
     }
     jump(0, 0);
     await waitForImages(IMAGE_WAIT_MS);
+  }
+
+  function clipsX() {
+    const of = (el) => (el ? getComputedStyle(el).overflowX : 'visible');
+    const html = of(document.documentElement);
+    return /hidden|clip/.test(html === 'visible' ? of(document.body) : html);
   }
 
   function measure() {
@@ -148,7 +172,9 @@
     let fullWidth = Math.max(viewWidth, se.scrollWidth);
     const fullHeight = Math.max(viewHeight, se.scrollHeight);
     // zoom can leave a 1px difference
-    if (fullWidth <= viewWidth + 1) fullWidth = viewWidth;
+    if (fullWidth <= viewWidth + 1 || clipsX()) fullWidth = viewWidth;
+    jump(-fullWidth, 0);
+    state.minX = window.scrollX;
     return {
       fullWidth,
       fullHeight,
@@ -162,29 +188,37 @@
 
   async function prepare(port) {
     restore();
-    state = { saved: [], hidden: new Set(), x: window.scrollX, y: window.scrollY, port };
+    state = { saved: [], hidden: new Set(), flow: new WeakSet(), minX: 0, x: window.scrollX, y: window.scrollY, port };
     window.addEventListener('keydown', onKey, true);
     const html = document.documentElement;
     for (const el of [html, document.body]) {
       if (!el) continue;
       setStyle(el, 'scroll-behavior', 'auto');
       setStyle(el, 'scrollbar-width', 'none');
+      setStyle(el, 'scroll-snap-type', 'none');
     }
     makeRootScroll();
     unstick();
-    await preScroll();
+    const own = state;
+    await preScroll(own);
+    mustOwn(own);
     jump(0, 0);
     await settle(SETTLE_MS);
+    mustOwn(own);
+    eachElement((el) => {
+      if (/^(static|relative)$/.test(getComputedStyle(el).position)) state.flow.add(el);
+    });
     return measure();
   }
 
   async function scrollToTile({ x, y, hideFixed: hide }) {
     if (!state) throw new Error('cancelled');
-    jump(x, y);
+    jump(x + state.minX, y);
     await settle(SETTLE_MS);
+    if (!state) throw new Error('cancelled');
     if (hide && hideFixed() > 0) await settle(0);
     if (!state) throw new Error('cancelled');
-    return { x: window.scrollX, y: window.scrollY };
+    return { x: window.scrollX - state.minX, y: window.scrollY };
   }
 
   function onConnect(port) {
