@@ -132,9 +132,9 @@ export async function capturePage(tab, { onProgress = () => {}, onSplit = () => 
     const first = await link.call('scrollTo', { x: 0, y: 0, hideFixed: false });
     check();
     const firstShot = await grab();
-    const seen = firstShot.width / page.viewWidth;
+    const seen = firstShot.width / page.exactWidth;
     const dpr = page.devicePixelRatio;
-    const scale = Math.abs(seen * page.viewWidth - dpr * page.viewWidth) <= dpr ? dpr : seen;
+    const scale = Math.abs(firstShot.width - dpr * page.viewWidth) <= dpr ? dpr : seen;
     const overlap = overlapFor(scale);
     const xs = planAxis(page.fullWidth, page.viewWidth, overlap);
     const ys = planAxis(page.fullHeight, page.viewHeight, overlap);

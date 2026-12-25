@@ -93,8 +93,15 @@ const headBandsAndFoot = (r, col) => compareRuns(col, expectedRuns((y) => {
   return bandColor(Math.floor((y - 60) / 100));
 }, r.cssHeight, r.scale));
 
-// band edges are counted in device pixels, dividing by a zoomed scale rounds them wrong
-const zoomed = (r, col) => compareRuns(col, expectedRuns(bands(Math.round(100 * r.scale)), Math.round(r.cssHeight * r.scale), 1));
+// Chrome lays out in 1/64 of a device pixel, so a zoomed band can be a bit under 100 CSS px: use the measured edges
+const zoomed = (r, col) => {
+  const count = r.edges.length - 1;
+  if (count !== 180) return `${count} bands on the page, expected 180`;
+  const odd = r.edges.findIndex((e, i) => Math.abs(e - i * 100) > i / 64 + 0.01);
+  if (odd >= 0) return `band edge ${odd} at ${r.edges[odd]} CSS px`;
+  const px = r.edges.map((e) => Math.round(Math.round(e * r.scale * 64) / 64));
+  return compareRuns(col, px.slice(1).map((edge, i) => [...bandColor(i), edge - px[i]]));
+};
 
 const FIXTURE_CASES = {
   anchor: {

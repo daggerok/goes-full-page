@@ -169,6 +169,10 @@
     const se = scroller();
     const viewWidth = window.innerWidth;
     const viewHeight = window.innerHeight;
+    // innerWidth is rounded, a zoomed page is a fraction of a pixel wider or narrower
+    const vv = window.visualViewport;
+    const exact = vv ? vv.width * vv.scale : viewWidth;
+    const exactWidth = Math.abs(exact - viewWidth) <= 1 ? exact : viewWidth;
     let fullWidth = Math.max(viewWidth, se.scrollWidth);
     const fullHeight = Math.max(viewHeight, se.scrollHeight);
     // zoom can leave a 1px difference
@@ -179,6 +183,7 @@
       fullWidth,
       fullHeight,
       viewWidth,
+      exactWidth,
       viewHeight,
       devicePixelRatio: window.devicePixelRatio,
       contentType: document.contentType,

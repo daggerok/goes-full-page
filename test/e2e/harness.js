@@ -50,6 +50,11 @@ async function inTab(tabId, func, args) {
   return r.result;
 }
 
+const bandEdges = () => {
+  const rects = Array.from(document.querySelectorAll('.band'), (el) => el.getBoundingClientRect());
+  return rects.length ? [...rects.map((r) => r.top - rects[0].top), rects[rects.length - 1].bottom - rects[0].top] : [];
+};
+
 window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settleMs = 500, zoom = 1 }) => {
   const win = await chrome.windows.create({ url, width, height, focused: true });
   const tabId = win.tabs[0].id;
@@ -72,6 +77,7 @@ window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settle
   const ms = Math.round(performance.now() - started);
   await new Promise((r) => setTimeout(r, 300));
   const after = await inTab(tabId, snapshot, [null]);
+  const edges = zoom === 1 ? [] : await inTab(tabId, bandEdges, []);
   await chrome.windows.remove(win.id);
   if (result) {
     const bitmaps = [];
@@ -81,6 +87,7 @@ window.runCapture = async ({ url, width = 1280, height = 900, startY = 0, settle
   return {
     error,
     ms,
+    edges,
     ...compare(before, after),
     before: { x: before.x, y: before.y },
     after: { x: after.x, y: after.y },
